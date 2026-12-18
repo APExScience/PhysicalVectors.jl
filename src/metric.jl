@@ -40,8 +40,6 @@ abstract type AbstractMetric{D, T, S} <: AbstractMatrix{T} end
 
 Base.length(::AbstractMetric{D, T, S}) where {D, T, S} = D * D
 
-Base.ndims(::AbstractMetric{D, T, S}) where {D, T, S} = D
-
 Base.size(::AbstractMetric{D, T, S}) where {D, T, S} = (D, D)
 
 Base.eltype(::AbstractMetric{D, T, S}) where {D, T, S} = T
@@ -64,15 +62,15 @@ Base.IndexStyle(::Type{<: AbstractMetric}) = IndexCartesian()
 # ----------------------------------------------------------------------------------------------- #
 #
 @doc """
-	getMetric(m::AbstractMetric{D, T, S}) -> T
+	getMetricTensor(m::AbstractMetric{D, T, S}) -> SMatrix{D, D, T}
 
 Retrieve the metric tensor from an `AbstractMetric` object.
 
 # Input
-- `m::AbstractMetric{D, T, S}`: an instance of a subtype of `AbstractMetric`, where `D` is the dimensionality, `T` is the type of the metric tensor, and `S` is the metric signature convention.
+- `m` [`AbstractMetric{D, T, S}`]: an instance of a subtype of `AbstractMetric`, where `D` is the dimensionality, `T` is the element type of the metric tensor, and `S` is the metric signature.
 
 # Output
-- `T`: the metric tensor associated with the given `AbstractMetric` object.
+- `SMatrix{D, D, T}`: the metric tensor associated with the given `AbstractMetric` object.
 """
 @inline getMetricTensor(m::AbstractMetric{D, T, S}) where {D, T, S} = m.tensor
 
@@ -80,15 +78,16 @@ Retrieve the metric tensor from an `AbstractMetric` object.
 # ----------------------------------------------------------------------------------------------- #
 #
 @doc """
-	isMostlyPlus(m::MetricMinkowski) -> Bool
+	isMostlyPlus(m::AbstractMetric) -> Bool
 
-Determines the signature convention of the Minkowski metric. 
+Determines whether the signature convention of a metric is "mostly plus".
+A Riemannian metric (e.g., `MetricEuclid`) counts as "mostly plus", since all its signs are positive.
 
 # Input
-- `m` [`MetricMinkowski`]:  Minkowski metric object
+- `m` [`AbstractMetric`]: metric object
 
 # Output
-- `true` if the metric is "mostly plus"
+- `true` if the metric is "mostly plus" or Riemannian
 - `false` if the metric is "mostly minus"
 """
 @inline isMostlyPlus(::AbstractMetric{D, T, MetricSignatureRiemannian}) where {D, T} = true
@@ -97,16 +96,17 @@ Determines the signature convention of the Minkowski metric.
 
 
 @doc """
-	isMostlyMinus(m::MetricMinkowski) -> Bool
+	isMostlyMinus(m::AbstractMetric) -> Bool
 
-Determines the signature convention of the Minkowski metric. 
+Determines whether the signature convention of a metric is "mostly minus".
+A Riemannian metric (e.g., `MetricEuclid`) is not "mostly minus", since all its signs are positive.
 
 # Input
-- `m` [`MetricMinkowski`]:  Minkowski metric object
+- `m` [`AbstractMetric`]: metric object
 
 # Output
 - `true` if the metric is "mostly minus"
-- `false` if the metric is "mostly plus"
+- `false` if the metric is "mostly plus" or Riemannian
 """
 @inline isMostlyMinus(::AbstractMetric{D, T, MetricSignatureRiemannian}) where {D, T} = false
 @inline isMostlyMinus(::AbstractMetric{D, T, MetricSignatureLorentzian{MostlyPlus}}) where {D, T} = false
@@ -135,9 +135,8 @@ getMetricSignatureSign(m::AbstractMetric) = getMetricSignatureSign(typeof(m))
 #
 @doc """
 	isMetricRiemannian(m::AbstractMetric{D, T, S}) -> Bool
-	isMetricLorentzian(m::AbstractMetric{D, T, S}) -> Bool
 
-Determines whether the given metric is Riemannian or Lorentzian based on its signature.
+Determines whether the given metric is Riemannian, based on its signature.
 
 # Input
 - `m` [`AbstractMetric`]: an instance of a subtype of `AbstractMetric`, where `D` is the dimensionality, `T` is the type of the metric tensor, and `S` is the metric signature convention.
@@ -151,10 +150,9 @@ Determines whether the given metric is Riemannian or Lorentzian based on its sig
 
 
 @doc """
-	isMetricRiemannian(m::AbstractMetric{D, T, S}) -> Bool
 	isMetricLorentzian(m::AbstractMetric{D, T, S}) -> Bool
 
-Determines whether the given metric is Riemannian or Lorentzian based on its signature.
+Determines whether the given metric is Lorentzian, based on its signature.
 
 # Input
 - `m` [`AbstractMetric`]: an instance of a subtype of `AbstractMetric`, where `D` is the dimensionality, `T` is the type of the metric tensor, and `S` is the metric signature convention.
