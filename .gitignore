@@ -1,4 +1,9 @@
 .DS_Store
+.claude
+.vscode
 docs/.DS_Store
 docs/build/*
+docs/Manifest.toml
 Manifest.toml
+AGENTS.md
+CLAUDE.md
