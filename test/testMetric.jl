@@ -25,7 +25,15 @@
 		m = MetricEuclid(3)
 		@test m.tensor == Diagonal(ones(3))
 		@test size(m) == (3, 3)
+		@test ndims(m) == 2
 		@test eltype(m) == Float64
+	end
+
+	@testset "constructor with dimension: type stability" begin
+		@test (@inferred MetricEuclid(Val(3))) === MetricEuclid(3)
+		@test (@inferred MetricEuclid(Val(3), Float32)) === MetricEuclid(3, Float32)
+		@test (@inferred MetricEuclid()) === MetricEuclid(1)
+		@test_throws ArgumentError MetricEuclid(0)
 	end
 	
 	@testset "accessing metric properties" begin
@@ -77,7 +85,22 @@ end
 		m = MetricMinkowski(4)
 		@test m.tensor == Diagonal([1., 1., 1., -1.])
 		@test size(m) == (4, 4)
+		@test ndims(m) == 2
 		@test eltype(m) == Float64
+	end
+
+	@testset "constructor with dimension: type stability" begin
+		@test (@inferred MetricMinkowski(Val(4))) === MetricMinkowski(4)
+		@test (@inferred MetricMinkowski(Val(3), Float32, MostlyMinus)) === MetricMinkowski(3, Float32, MostlyMinus)
+		@test (@inferred MetricMinkowski(Val(3), MostlyMinus, Float32)) === MetricMinkowski(3, MostlyMinus, Float32)
+		@test (@inferred MetricMinkowski(Val(2), Float32)) === MetricMinkowski(2, Float32)
+		@test (@inferred MetricMinkowski(Val(2), MostlyMinus)) === MetricMinkowski(2, MostlyMinus)
+		@test (@inferred MetricMinkowski()) === MetricMinkowski(1)
+		# a literal dimension is propagated as a constant
+		buildLiteral() = MetricMinkowski(4, Float32)
+		@test (@inferred buildLiteral()) isa MetricMinkowski{4, Float32, MostlyPlus, 16}
+		@test_throws ArgumentError MetricMinkowski(0)
+		@test_throws ArgumentError MetricMinkowski(Val(-1))
 	end
 
 	@testset "signature conventions" begin

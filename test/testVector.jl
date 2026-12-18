@@ -247,6 +247,17 @@ end
 		@test result.vector == SVector(0.5, 1.0, 1.5)
 	end
 
+	@testset "scalar divided by vector (component-wise)" begin
+		result = scalar / v1
+		@test result isa VectorSpatial
+		@test result.vector == SVector(2., 1., 2. / 3.)
+		@test (scalar / v3) isa VectorLorentz
+		@test (scalar / v3).vector == SVector(2., 1., 2. / 3., 0.5)
+		@test PhysicalVectors.getComponents(1. / VectorSpatial(MVector(1., 2.))) isa MVector
+		@test (1. / VectorSpatial([1., 2.] .* u"m")).vector == SVector(1., 0.5) .* u"m^-1"
+		@test (1f0 / VectorSpatial(1f0, 2f0)) isa VectorSpatial{2, Float32}
+	end
+
 	@testset "vector dot product" begin
 		result = dot(v1, v2)
 		@test result == 1.0 * 4.0 + 2.0 * 5.0 + 3.0 * 6.0
@@ -255,6 +266,22 @@ end
 	@testset "vector norm" begin
 		result = norm(v1)
 		@test result == sqrt(1 + 4. + 9.)
+	end
+
+	@testset "vector norm: complex components give a real result" begin
+		v = VectorSpatial(3. + 4im, 0. + 0im)
+		@test norm2(v) === 25.
+		@test norm(v) === 5.
+		@test norm(v, MetricEuclid(2)) === 5.
+		# ⟨w, w⟩ = |1 + i|² - |2i|² = 2 - 4
+		w = VectorLorentz(1. + 1im, 2im)
+		@test norm2(w) === -2.
+		@test norm(w, MetricMinkowski(2, MostlyMinus)) === sqrt(2.)
+	end
+
+	@testset "vector norm: timelike Lorentz vector" begin
+		@test_throws DomainError norm(VectorLorentz(0., 1.))
+		@test norm(VectorLorentz(0., 1.), MetricMinkowski(2, MostlyMinus)) == 1.
 	end
 
 	@testset "cross product" begin
@@ -340,6 +367,37 @@ end
 	@test PhysicalVectors.getChargeDensity(FourCurrentDensity(0., 0., 0., c)) == 1.
 	@test PhysicalVectors.getChargeDensity(FourCurrentDensity([0., 0., 0., c] .* u"A / m^2")) == 1u"C / m^3"
 	@test_throws ArgumentError getTime(FourPosition(0im, 0im, 0im, 1im))
+
+	@testset "unit toggler: precision of the input is kept" begin
+		for F ∈ (Float32, Float64)
+			x = FourPosition(F[0, 0, 0, 1])
+			xu = FourPosition(F[0, 0, 0, 1] .* u"m")
+			p = FourMomentum(F[0, 0, 0, 1])
+			pu = FourMomentum(F[0, 0, 0, 1] .* u"kg * m / s")
+			j = FourCurrentDensity(F[0, 0, 0, 1])
+			ju = FourCurrentDensity(F[0, 0, 0, 1] .* u"A / m^2")
+			@test (@inferred getTime(x)) isa F
+			@test (@inferred getTime(xu)) isa Unitful.Quantity{F}
+			@test (@inferred getEnergy(p)) isa F
+			@test (@inferred getEnergy(pu)) isa Unitful.Quantity{F}
+			@test (@inferred PhysicalVectors.getChargeDensity(j)) isa F
+			@test (@inferred PhysicalVectors.getChargeDensity(ju)) isa Unitful.Quantity{F}
+			@test getTime(x) ≈ 1 / F(c)
+			@test getTime(xu) ≈ 1u"m" / F(c)u"m / s"
+			@test getEnergy(pu) ≈ F(c) * u"J"
+		end
+	end
+
+	@testset "unit toggler: no allocations" begin
+		timeAllocations(x) = @allocated getTime(x)
+		energyAllocations(p) = @allocated getEnergy(p)
+		x = FourPosition([0., 0., 0., 1.] .* u"m")
+		p = FourMomentum(0f0, 0f0, 0f0, 1f0)
+		timeAllocations(x)
+		energyAllocations(p)
+		@test timeAllocations(x) == 0
+		@test energyAllocations(p) == 0
+	end
 
 end
 

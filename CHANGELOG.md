@@ -2,6 +2,27 @@
 
 
 
+## [current]
+
+### Vector algebra
+- **Breaking:** `a / v` (scalar divided by a `VectorSpatial` or `VectorLorentz`) is now component-wise, as documented: `2 / VectorSpatial(1, 2, 4) == VectorSpatial(2, 1, 0.5)`.
+  It previously returned `a v / |v|²` (the pseudo-inverse), which was a bug.
+- **Breaking:** `norm` and `norm²` (`norm2`) return a real number for vectors with complex components (the inner product is Hermitian); they previously returned a `Complex` with zero imaginary part.
+- Removed a no-op `@fastmath` from the Euclidean `dot` of `VectorSpatial`.
+- Documentation of `norm` and `norm²`: definition, the sign of the squared norm of Lorentz vectors, the `DomainError` for a negative squared norm (e.g., timelike vectors in the mostly-plus convention), and the absence of overflow protection.
+
+### Metrics
+- **Breaking:** `ndims` of a metric is now `2`, as for any matrix; it previously returned the dimension `D` of the space (use `numberOfDimensions` for that).
+- `MetricMinkowski(Val(D), …)` and `MetricEuclid(Val(D), …)`: type-stable constructors with the dimension given as a `Val`.
+  The constructors taking an `Integer` dimension forward to them: they are inferred when the dimension is a constant (e.g., a literal), and no longer allocate or compute eigenvalues.
+- Fixed docstrings of `getMetricTensor`, `isMostlyPlus`, `isMostlyMinus`, `isMetricRiemannian`, and `isMetricLorentzian`.
+
+### Units
+- `getTime`, `getEnergy`, and `getChargeDensity` keep the floating-point precision of the vector (e.g., `Float32`, with or without `Unitful` units); the speed of light was previously a `Float64` that promoted the result.
+  The speed of light is still selected by dispatch on the unit system (UnitToggler.jl), at compile time and without allocations.
+
+
+
 ## [0.6.1] - 2026-12-02
 
 ### Added
