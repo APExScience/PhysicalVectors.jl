@@ -1,6 +1,6 @@
 name = "PhysicalVectors"
 uuid = "0da606dd-ac54-4f8f-aa9e-4b32a6316753"
-version = "0.6.2"
+version = "0.6.3"
 authors = ["Rafael Alves Batista <rafaelab@users.noreply.github.com>"]
 
 [deps]
