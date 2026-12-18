@@ -21,7 +21,10 @@ This type is a subtype of `AbstractMetric{N, T}` and is used to represent and wo
 - `MetricEuclid(m::AbstractMatrix{T})`: `m` must be symmetric and positive definite
 - `MetricEuclid(d::Integer, ::Type{T})`
 - `MetricEuclid(d::Integer)`
-- `MetricEuclid()`
+- `MetricEuclid(Val(D), ::Type{T})`, `MetricEuclid(Val(D))`: the same constructors with the dimension as a `Val`, which are type-stable even when `D` is not a compile-time constant at the call site
+- `MetricEuclid()` (1-dimensional default)
+The default element type is `Float64`.
+With an `Integer` dimension, the result is inferred only if the dimension is a constant that the compiler can propagate (e.g., a literal); otherwise, pass `Val(D)`.
 """
 struct MetricEuclid{D, T, L} <: AbstractMetric{D, T, MetricSignatureRiemannian}
 	tensor::SMatrix{D, D, T, L}
@@ -35,13 +38,15 @@ MetricEuclid(m::AbstractMatrix{T}) where {T} = begin
 	return MetricEuclid{d, T, d * d}(SMatrix{d, d, T}(m))
 end
 
-MetricEuclid(d::Integer, ::Type{T}) where {T <: AbstractFloat} = begin
-	return MetricEuclid(Diagonal(ones(T, d)))
+MetricEuclid(::Val{D}, ::Type{T}) where {D, T <: AbstractFloat} = begin
+	D isa Integer && D > 0 || throw(ArgumentError("A Euclidean metric needs a positive integer dimension (got $(D))."))
+	return MetricEuclid{D, T, D * D}(SMatrix{D, D, T}(I))
 end
 
-MetricEuclid(d::Integer) = MetricEuclid(d, Float64)
-
-MetricEuclid() = MetricEuclid(1)
+@inline MetricEuclid(d::Integer, ::Type{T}) where {T <: AbstractFloat} = MetricEuclid(Val(Int(d)), T)
+@inline MetricEuclid(d::Integer) = MetricEuclid(Val(Int(d)), Float64)
+@inline MetricEuclid(::Val{D}) where {D} = MetricEuclid(Val(D), Float64)
+@inline MetricEuclid() = MetricEuclid(Val(1), Float64)
 
 
 # ----------------------------------------------------------------------------------------------- #

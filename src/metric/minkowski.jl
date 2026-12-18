@@ -28,7 +28,10 @@ The last element of the metric is the time-dependent one.
 - `MetricMinkowski(d::Integer, ::Type{T})`
 - `MetricMinkowski(d::Integer, ::Type{S})`
 - `MetricMinkowski(d::Integer)`
+- `MetricMinkowski(Val(D), ...)`: the same constructors with the dimension as a `Val`, which are type-stable even when `D` is not a compile-time constant at the call site
 - `MetricMinkowski()` (1-dimensional default)
+The default element type is `Float64` and the default convention is `MostlyPlus`.
+With an `Integer` dimension, the result is inferred only if the dimension is a constant that the compiler can propagate (e.g., a literal); otherwise, pass `Val(D)`.
 """
 struct MetricMinkowski{D, T, S, L} <: AbstractMetric{D, T, MetricSignatureLorentzian{S}}
 	tensor::SMatrix{D, D, T, L}
@@ -51,28 +54,23 @@ MetricMinkowski(m::AbstractMatrix{T}) where {T} = begin
 	return MetricMinkowski{d, T, S, d * d}(SMatrix{d, d, T}(m))
 end
 
-MetricMinkowski(d::Integer, ::Type{T}, ::Type{S}) where {T <: AbstractFloat, S <: LorentzianMetricSignatureConvention} = begin
-	d > 0 || throw(ArgumentError("A Minkowski metric needs a temporal dimension"))
-	s = S <: MostlyPlus ? 1 : -1
-	v = SVector{d, T}(ntuple(i -> (i == d ? -s : s) * one(T), d))
-	return MetricMinkowski{d, T, S, d * d}(SMatrix{d, d, T}(Diagonal(v)))
+MetricMinkowski(::Val{D}, ::Type{T}, ::Type{S}) where {D, T <: AbstractFloat, S <: LorentzianMetricSignatureConvention} = begin
+	D isa Integer && D > 0 || throw(ArgumentError("A Minkowski metric needs a positive integer dimension, including the temporal one (got $(D))."))
+	s = S <: MostlyPlus ? one(T) : -one(T)
+	v = SVector{D, T}(ntuple(i -> i == D ? -s : s, Val(D)))
+	return MetricMinkowski{D, T, S, D * D}(diagm(v))
 end
 
-MetricMinkowski(d::Integer, ::Type{S}, ::Type{T}) where {T <: AbstractFloat, S <: LorentzianMetricSignatureConvention} = begin
-	return MetricMinkowski(d, T, S)
-end
-
-MetricMinkowski(d::Integer, ::Type{T}) where {T <: AbstractFloat} = begin
-	return MetricMinkowski(d, T, MostlyPlus)
-end
-
-MetricMinkowski(d::Integer, ::Type{S}) where {S <: LorentzianMetricSignatureConvention} = begin
-	return MetricMinkowski(d, Float64, S)
-end
-
-MetricMinkowski(d::Integer) = MetricMinkowski(d, Float64, MostlyPlus)
-
-MetricMinkowski() = MetricMinkowski(1, Float64, MostlyPlus)
+@inline MetricMinkowski(d::Integer, ::Type{T}, ::Type{S}) where {T <: AbstractFloat, S <: LorentzianMetricSignatureConvention} = MetricMinkowski(Val(Int(d)), T, S)
+@inline MetricMinkowski(d::Integer, ::Type{S}, ::Type{T}) where {T <: AbstractFloat, S <: LorentzianMetricSignatureConvention} = MetricMinkowski(Val(Int(d)), T, S)
+@inline MetricMinkowski(d::Integer, ::Type{T}) where {T <: AbstractFloat} = MetricMinkowski(Val(Int(d)), T, MostlyPlus)
+@inline MetricMinkowski(d::Integer, ::Type{S}) where {S <: LorentzianMetricSignatureConvention} = MetricMinkowski(Val(Int(d)), Float64, S)
+@inline MetricMinkowski(d::Integer) = MetricMinkowski(Val(Int(d)), Float64, MostlyPlus)
+@inline MetricMinkowski(::Val{D}, ::Type{S}, ::Type{T}) where {D, T <: AbstractFloat, S <: LorentzianMetricSignatureConvention} = MetricMinkowski(Val(D), T, S)
+@inline MetricMinkowski(::Val{D}, ::Type{T}) where {D, T <: AbstractFloat} = MetricMinkowski(Val(D), T, MostlyPlus)
+@inline MetricMinkowski(::Val{D}, ::Type{S}) where {D, S <: LorentzianMetricSignatureConvention} = MetricMinkowski(Val(D), Float64, S)
+@inline MetricMinkowski(::Val{D}) where {D} = MetricMinkowski(Val(D), Float64, MostlyPlus)
+@inline MetricMinkowski() = MetricMinkowski(Val(1), Float64, MostlyPlus)
 
 
 # ----------------------------------------------------------------------------------------------- #
