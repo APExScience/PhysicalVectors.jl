@@ -68,8 +68,8 @@ For complex components, the first vector is conjugated, following `LinearAlgebra
 # Output
 - `Number`: the dot product of the two spatial vectors
 """
-function dot(v1::VectorSpatial, v2::VectorSpatial) 
-	return  @fastmath dot(v1.vector, v2.vector)
+function dot(v1::VectorSpatial, v2::VectorSpatial)
+	return dot(v1.vector, v2.vector)
 end
 
 function dot(v1::VectorSpatial, v2::VectorSpatial, m::AbstractMetric)

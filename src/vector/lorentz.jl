@@ -231,7 +231,7 @@ Computes the time component of a `FourPosition` object by dividing its temporal 
 - `AbstractFloat`: the time component of the four-position
 """
 @inline getTime(v::FourPosition{D, T, V}) where {D, T, V} = begin
-	return getTemporalPart(v.vector) / getUnitSystemModule(getUnitSystem(T)).c
+	return getTemporalPart(v.vector) / _getSpeedOfLight(T)
 end
 
 # ----------------------------------------------------------------------------------------------- #
@@ -265,7 +265,7 @@ The energy is calculated as the temporal part of the four-momentum multiplied by
 - `AbstractFloat`: the energy corresponding to the given four-momentum in units of Joules
 """
 @inline getEnergy(v::FourMomentum{D, T, V}) where {D, T, V} = begin
-	return getTemporalPart(v.vector) * getUnitSystemModule(getUnitSystem(T)).c
+	return getTemporalPart(v.vector) * _getSpeedOfLight(T)
 end
 
 
@@ -300,13 +300,13 @@ The charge density is calculated as the temporal part of the four-current divide
 - `AbstractFloat`: the charge density corresponding to the given four-current in units of C/m³
 """
 @inline getChargeDensity(v::FourCurrentDensity{D, T, V}) where {D, T, V} = begin
-	return getTemporalPart(v.vector) / getUnitSystemModule(getUnitSystem(T)).c
+	return getTemporalPart(v.vector) / _getSpeedOfLight(T)
 end
 
 # ----------------------------------------------------------------------------------------------- #
 #
 @doc """
-	getCurrent(v::FourCurrentDensity) -> VectorSpatial
+	getCurrentDensity(v::FourCurrentDensity) -> VectorSpatial
 
 Extracts the spatial part of a `FourCurrentDensity` object.
 
