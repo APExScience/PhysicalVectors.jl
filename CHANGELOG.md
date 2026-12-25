@@ -1,8 +1,18 @@
 # Changelog
 
 
+---
+## [0.6.4] - 2026-12-24
 
-## [current]
+### Workflows
+- Add auto-release workflow
+
+### Dependencies
+- Compatible with UnitToggler.jl 0.3 and Cosmonstants.jl 1.5.1, which are now the minimum versions (previously 0.2 and 1.5); `getUnitSystemModule` now comes from Cosmonstants.jl, as UnitToggler.jl no longer provides it.
+- **Breaking:** since UnitToggler.jl 0.3 accepts only real numbers as unitless, `getTime`, `getEnergy`, and `getChargeDensity` throw an `ArgumentError` for vectors with complex components.
+
+---
+## [0.6.3] - 2026-12-17
 
 ### Vector algebra
 - **Breaking:** `a / v` (scalar divided by a `VectorSpatial` or `VectorLorentz`) is now component-wise, as documented: `2 / VectorSpatial(1, 2, 4) == VectorSpatial(2, 1, 0.5)`.
@@ -23,6 +33,9 @@
 
 
 
+
+
+---
 ## [0.6.1] - 2026-12-02
 
 ### Added
@@ -90,7 +103,7 @@
 - `getSpatialPart` and `getTemporalPart` with a metric argument now also accept four-vectors, not only `VectorLorentz`.
 - Tests use `FieldError` for invalid field access on Julia ≥ 1.12.
 
-
+---
 ## [0.5.2]
 
 - Earlier releases; see the git history.

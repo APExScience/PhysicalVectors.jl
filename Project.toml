@@ -1,6 +1,6 @@
 name = "PhysicalVectors"
 uuid = "0da606dd-ac54-4f8f-aa9e-4b32a6316753"
-version = "0.6.3"
+version = "0.6.4"
 authors = ["Rafael Alves Batista <rafaelab@users.noreply.github.com>"]
 
 [deps]
@@ -12,11 +12,11 @@ UnitToggler = "39985c02-4740-4dd2-8614-c18e272681f0"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [compat]
-Cosmonstants = "1.5"
+Cosmonstants = "1.5.1"
 LinearAlgebra = "1.11.0"
 Random = "1.11.0"
 StaticArrays = "1.9.13"
-UnitToggler = "0.2"
+UnitToggler = "0.3"
 Unitful = "1.22.0"
 julia = "1.11"
 
