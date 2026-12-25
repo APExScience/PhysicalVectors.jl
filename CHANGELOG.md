@@ -2,7 +2,7 @@
 
 
 ---
-## [0.6.4] - 2026-12-24
+## 0.6.4 - 2026-12-24
 
 ### Workflows
 - Add auto-release workflow
@@ -12,7 +12,7 @@
 - **Breaking:** since UnitToggler.jl 0.3 accepts only real numbers as unitless, `getTime`, `getEnergy`, and `getChargeDensity` throw an `ArgumentError` for vectors with complex components.
 
 ---
-## [0.6.3] - 2026-12-17
+## 0.6.3 - 2026-12-17
 
 ### Vector algebra
 - **Breaking:** `a / v` (scalar divided by a `VectorSpatial` or `VectorLorentz`) is now component-wise, as documented: `2 / VectorSpatial(1, 2, 4) == VectorSpatial(2, 1, 0.5)`.
@@ -36,7 +36,7 @@
 
 
 ---
-## [0.6.1] - 2026-12-02
+## 0.6.1 - 2026-12-02
 
 ### Added
 - Rotations of spatial vectors (`VectorSpatial` only; Lorentz vectors are not accepted).
@@ -104,6 +104,6 @@
 - Tests use `FieldError` for invalid field access on Julia ≥ 1.12.
 
 ---
-## [0.5.2]
+## 0.5.2
 
 - Earlier releases; see the git history.
