@@ -88,6 +88,8 @@ rotate(v, R)
 
 Random spatial vectors are drawn from distributions, using Julia's `rand`.
 ```julia
+using Random
+rng = Xoshiro(42)                                                # seeded random-number generator
 rand(DistributionIsotropic(3))                                  # random direction
 rand(rng, DistributionUniformBall(3, 2.0u"m"), 100)             # 100 points uniformly inside a ball
 rand(DistributionUniformBox([0., 0.], [1., 2.]))                # uniform inside a box
