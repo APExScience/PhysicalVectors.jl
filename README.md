@@ -12,7 +12,7 @@ It provides a flexible and efficient framework for working with vectors that hav
 The vectors can be implemented in any dimension. 
 For instance, a `VectorLorentz` can be implemented in 1+1D, which enables a wide range of analyses.
 
-This package is closely related to [PhysicalVectors](https://github.com/rafaelab/PhysicalVectors.jl), which is currently under development (private).
+This package is closely related to [KinematicalFrameworks](https://github.com/rafaelab/KinematicalFrameworks.jl), which is currently under development (private).
 Functionalities such as Lorentz boosts, for example, are being implemented directly in this other package.
 
 
@@ -75,6 +75,21 @@ x = x1 + x2 # VectorSpatial(1., 2., 1.)
 y = 2. * x1 # VectorSpatial(2., 4., 0.)
 ```
 
+Broadcasting acts on the components and keeps the type of the vector, so that `dot` and `norm` still use the right metric.
+As for any other array, a vector has to be wrapped in `Ref` to be passed as a whole to a broadcast function.
+```julia
+p = FourMomentum(0., 0., 1., 2.) * u"GeV/c"
+uconvert.(u"kg * m / s", p)            # a FourMomentum in S.I. units
+2 .* p                                 # a FourMomentum
+f(p, a) = a * getEnergy(p)
+f.(Ref(p), [1., 2., 3.])               # f(p, 1.), f(p, 2.), and f(p, 3.)
+```
+
+Approximate comparisons (`≈`) act on the components too, and do not use the metric: two different events with a null separation are not approximately equal.
+```julia
+FourPosition(3., 0., 0., 0.) ≈ FourPosition(4., 0., 0., 1.)  # false
+```
+
 Spatial vectors can be rotated (active rotations; Lorentz vectors are not accepted).
 Angles are in radians or given as `Unitful` angles.
 ```julia
@@ -122,8 +137,8 @@ isTimelike(p)                    # true (massive particle)
 getSpacetimeInterval(FourPosition(0., 0., 0., 0.), FourPosition(1., 0., 0., 2.))  # -3.0
 ```
 
-`Unitful` quantities are accepted as components.
-Mixing physical dimensions within a vector, as in `FourPosition(1u"kg", 0u"m", 0u"m", 1u"m")`, throws an error.
+`Unitful` quantities are accepted as components, and units can also be attached to a whole vector, e.g., `FourMomentum(0., 0., 1., 2.) * u"kg * m / s"`.
+Mixing physical dimensions within a vector, as in `FourPosition(1u"kg", 0u"m", 0u"m", 1u"m")`, throws an `ArgumentError`.
 Vectors are stored as immutable `SVector`s by default, so that operations do not allocate memory; pass an `MVector` explicitly to obtain a mutable vector.
 
 
