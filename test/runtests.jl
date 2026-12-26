@@ -10,10 +10,9 @@ using PhysicalVectors
 const FieldAccessError = isdefined(Core, :FieldError) ? Core.FieldError : ErrorException
 
 
-
-include("testMetric.jl")
-include("testVector.jl")
-include("testBroadcasting.jl")
-include("testRotations.jl")
-include("testGeometry.jl")
-include("testRandom.jl")
+include("metric.jl")
+include("vector.jl")
+include("broadcasting.jl")
+include("rotations.jl")
+include("geometry.jl")
+include("random.jl")
