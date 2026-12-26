@@ -8,16 +8,19 @@ It provides a flexible and efficient framework for working with vectors that hav
 The vectors can be implemented in any dimension. 
 For instance, a `VectorLorentz` can be implemented in 1+1D, which enables a wide range of analyses.
 
-This package is closely related to [PhysicalVectors](https://github.com/rafaelab/PhysicalVectors.jl), which is currently under development (private).
+This package is closely related to [KinematicalFrameworks](https://github.com/rafaelab/KinematicalFrameworks.jl), which is currently under development (private).
 Functionalities such as Lorentz boosts, for example, are being implemented directly in this other package.
 
 
 ## Features
 
 - Support for Euclidean and Lorentzian vector spaces.
-- Abstract and concrete vector types (`VectorEuclid`, `VectorLorentz`, etc.).
-- Integration with `StaticArrays.jl` for efficient static vector operations.
-- Support for custom metrics and dot products.
+- Abstract and concrete vector types (`VectorSpatial`, `VectorLorentz`, `FourMomentum`, etc.).
+- Integration with `StaticArrays.jl` for efficient, allocation-free vector operations.
+- Support for custom (validated) metrics and dot products.
+- Rotations, coordinate systems (polar, spherical, cylindrical), and geometric quantities (angles, projections, causal character).
+- Random vectors from common distributions (isotropic, uniform, cone, Gaussian, von Mises-Fisher, Lambertian) and random rotations.
+- Support for `Unitful` quantities.
 - Extensible framework for defining new vector types.
 
 
@@ -26,7 +29,7 @@ Functionalities such as Lorentz boosts, for example, are being implemented direc
 To install the package, use the Julia package manager:
  ```julia
 using Pkg
-Pkg.add("https://github.com/rafaelab/PhysicalVectors.jl")
+Pkg.add(url = "https://github.com/rafaelab/PhysicalVectors.jl")
 ```
 
 This package is not in Julia's registry yet, until it is fully debugged.
@@ -43,6 +46,5 @@ Nevertheless, convenient types that I use a lot such as `FourMomentum`, `FourPos
 
 ## To-do list
 
-- Implement coordinate systems (spherical, cylindrical, etc).
 - Compute some useful quantities such as rapidity, from the four-vectors. 
 

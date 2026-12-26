@@ -124,10 +124,14 @@ Without a metric, the default Minkowski metric is used.
 The squared norm `v ⋅ v` is compared with zero up to a relative tolerance `rtol` (by default, the square root of the machine epsilon), relative to the sum of the squares of the components.
 With this definition, the zero vector is lightlike.
 
+A massive particle therefore also counts as lightlike if its Lorentz factor exceeds about `1 / √(2 rtol)`, i.e., `γ ≈ 5.8 × 10³` for `Float64` and `γ ≈ 38` for `Float32` with the default tolerance.
+For ultra-relativistic particles (e.g., cosmic rays), pass a smaller tolerance: `rtol = 8eps()` extends the range to `γ ≈ 1.7 × 10⁷` for `Float64`, provided that the components are accurate to rounding.
+For `γ` above about `1 / √eps` (`7 × 10⁷` for `Float64`), the mass is lost in the rounding of the components, and no tolerance can recover it.
+
 # Input
 - `v` [`AbstractLorentzVector`]: the vector
 - `m` [`AbstractMetric`]: optional Lorentzian metric
-- `rtol` [`Real`]: relative tolerance for the vector to be considered lightlike
+- `rtol` [`Real`]: relative tolerance for the vector to be considered lightlike (default: square root of the machine epsilon)
 
 # Output
 - `Bool`

@@ -1,5 +1,4 @@
 export
-	AbstractLorentzVector,
 	VectorLorentz,
 	getSpatialPart,
 	getTemporalPart,
@@ -10,7 +9,12 @@ export
 	getTime,
 	getPosition,
 	getEnergy,
-	getMomentum
+	getMomentum,
+	getChargeDensity,
+	getCurrentDensity
+
+public
+	AbstractLorentzVector
 
 
 # ----------------------------------------------------------------------------------------------- #
@@ -148,6 +152,10 @@ end
 @inline getComponents(v::AbstractLorentzVector) = getComponents(v.vector)
 @inline getVectorKind(::VectorLorentz) = VectorLorentz
 
+Broadcast.BroadcastStyle(::Type{<: VectorLorentz}) = BroadcastStyleVector{VectorLorentz}()
+
+@inline Base.zero(::Type{VectorLorentz{D, T, V}}) where {D, T, V} = VectorLorentz(zero(V))
+
 
 # ----------------------------------------------------------------------------------------------- #
 #
@@ -170,7 +178,7 @@ and accessing temporal and spatial parts.
 	-- from an `AbstractVector`
 	-- from a variable number of scalar arguments
 - Overloaded `Base.getproperty` to delegate property access to the underlying `VectorLorentz`
-- `getVectorKind`, so that arithmetic returns vectors of the same type
+- `getVectorKind`, the broadcasting style, and `zero` of the type, so that arithmetic, broadcasting, and sums return vectors of the same type
 Arithmetic, `dot`, `getSpatialPart`, and `getTemporalPart` are inherited from `AbstractPhysicalVector` and `AbstractLorentzVector`.
 """
 macro generateFourVector(quantity)
@@ -205,6 +213,10 @@ macro generateFourVector(quantity)
 		Base.getproperty(q::$(esc(quantity)), u::Symbol) = u === :vector ? getfield(q, :vector) : getproperty(q.vector, u)
 
 		$(esc(:getVectorKind))(::$(esc(quantity))) = $(esc(quantity))
+
+		Broadcast.BroadcastStyle(::Type{<: $(esc(quantity))}) = BroadcastStyleVector{$(esc(quantity))}()
+
+		Base.zero(::Type{$(esc(quantity)){D, T, V}}) where {D, T, V} = $(esc(quantity))(zero(V))
 
 	end
 end

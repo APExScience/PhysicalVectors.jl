@@ -63,6 +63,8 @@ macro physicalVectorConstructors(vector)
 		end
 
 		$(esc(vector))(vs::Number...) = begin
+			# `promote` throws a generic error for different physical dimensions
+			checkComponentType(getPromotedType(vs...))
 			return $(esc(vector))(SVector(promote(vs...)))
 		end
 
@@ -81,6 +83,17 @@ This function is neither exported nor public, as it is intended for internal use
 	isconcretetype(T) && return nothing
 	throw(ArgumentError("The components of a physical vector must have a common concrete type (got $(T)); quantities of different physical dimensions cannot be mixed."))
 end
+
+
+@doc """
+	getPromotedType(vs::Number...)
+
+Return the type to which the types of all arguments promote, which is not concrete for quantities of different physical dimensions.
+The recursion is resolved at compile time also for many arguments, whereas `promote_type(map(typeof, vs)...)` allocates memory for 32 or more.
+This function is neither exported nor public, as it is intended for internal use within the package.
+"""
+@inline getPromotedType() = Union{}
+@inline getPromotedType(v::Number, vs::Number...) = promote_type(typeof(v), getPromotedType(vs...))
 
 
 
@@ -147,6 +160,81 @@ This function is *not* exported, as it is intended for internal use within the p
 Returns the number of dimensions of a given physical vector.
 """
 @inline numberOfDimensions(::AbstractPhysicalVector{D, T}) where {D, T} = D
+
+
+# ----------------------------------------------------------------------------------------------- #
+#
+@doc """
+	copy(v::AbstractPhysicalVector) -> AbstractPhysicalVector
+
+Copy a physical vector, keeping its kind and its storage (e.g., `SVector` or `MVector`).
+"""
+@inline Base.copy(v::AbstractPhysicalVector) = rebuildVector(v, copy(getComponents(v)))
+
+# in-place broadcasting needs this to detect vectors that share the same mutable storage
+Base.dataids(v::AbstractPhysicalVector) = Base.dataids(getComponents(v))
+
+
+# ----------------------------------------------------------------------------------------------- #
+#
+@doc """
+	zero(v::AbstractPhysicalVector) -> AbstractPhysicalVector
+	zero(::Type{<: AbstractPhysicalVector}) -> AbstractPhysicalVector
+
+Return the zero vector of the same kind, dimension, component type (including units), and storage as `v`, or of the given concrete type (e.g., `typeof(v)`).
+It is the neutral element of the addition, e.g., to start a sum: `sum(vectors; init = zero(eltype(vectors)))`.
+"""
+@inline Base.zero(v::AbstractPhysicalVector) = rebuildVector(v, zero(getComponents(v)))
+
+
+
+###################################################################################################
+#                                          broadcasting                                           #
+###################################################################################################
+
+
+@doc """
+	BroadcastStyleVector{K} <: Broadcast.AbstractArrayStyle{1}
+
+Broadcasting style of the physical vectors of kind `K` (e.g., `FourMomentum`).
+
+Broadcasting acts on the components, and the result is a vector of the same kind if all other arguments are scalars, units, or vectors of the same kind, e.g., `2 .* p`, `p .* u"m"`, `uconvert.(u"km", x)`, or `p₁ .+ p₂`.
+Therefore `dot` and `norm` of the result use the same product as for the original vector.
+The operation itself is not checked to be covariant (e.g., `p .^ 2`).
+Exceptions:
+- if the resulting components are not numbers of one concrete type, or are `Bool`s (e.g., `p .> 0`), the result is a plain static vector;
+- if a vector of another kind, a plain array, or a tuple also takes part, the result is a plain array, since there is no common kind.
+
+As for any other array, a vector must be wrapped in `Ref` to be treated as a single object: `f.(Ref(p), energies)` calls `f(p, energy)` for each energy.
+
+This type is neither exported nor public, as it is intended for internal use within the package.
+"""
+struct BroadcastStyleVector{K} <: Broadcast.AbstractArrayStyle{1} end
+
+Broadcast.BroadcastStyle(style::BroadcastStyleVector{K}, ::BroadcastStyleVector{K}) where {K} = style
+Broadcast.BroadcastStyle(::BroadcastStyleVector, ::BroadcastStyleVector) = Broadcast.DefaultArrayStyle{1}()
+Broadcast.BroadcastStyle(style::BroadcastStyleVector, ::Broadcast.DefaultArrayStyle{0}) = style
+Broadcast.BroadcastStyle(::BroadcastStyleVector, ::Broadcast.DefaultArrayStyle{1}) = Broadcast.DefaultArrayStyle{1}()
+Broadcast.BroadcastStyle(::BroadcastStyleVector, ::Broadcast.DefaultArrayStyle{N}) where {N} = Broadcast.DefaultArrayStyle{N}()
+Broadcast.BroadcastStyle(::BroadcastStyleVector, ::Broadcast.Style{Tuple}) = Broadcast.DefaultArrayStyle{1}()
+
+@inline Base.copy(bc::Broadcast.Broadcasted{BroadcastStyleVector{K}}) where {K} = begin
+	components = Broadcast.materialize(replaceVectorsByComponents(bc))
+	T = eltype(components)
+	return T <: Number && T ≠ Bool && isconcretetype(T) ? K(components) : components
+end
+
+
+@doc """
+	replaceVectorsByComponents(x)
+
+Replace the physical vectors in a (nested) broadcasting expression by their static vectors of components, so that StaticArrays.jl evaluates it without allocating memory.
+Other arguments are returned as they are.
+This function is neither exported nor public, as it is intended for internal use within the package.
+"""
+@inline replaceVectorsByComponents(x) = x
+@inline replaceVectorsByComponents(v::AbstractPhysicalVector) = getComponents(v)
+@inline replaceVectorsByComponents(bc::Broadcast.Broadcasted) = Broadcast.broadcasted(bc.f, map(replaceVectorsByComponents, bc.args)...)
 
 
 

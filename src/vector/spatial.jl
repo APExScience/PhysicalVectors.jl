@@ -48,6 +48,10 @@ end
 @inline getComponents(v::VectorSpatial) = v.vector
 @inline getVectorKind(::VectorSpatial) = VectorSpatial
 
+Broadcast.BroadcastStyle(::Type{<: VectorSpatial}) = BroadcastStyleVector{VectorSpatial}()
+
+@inline Base.zero(::Type{VectorSpatial{D, T, V}}) where {D, T, V} = VectorSpatial(zero(V))
+
 
 
 # ----------------------------------------------------------------------------------------------- #
