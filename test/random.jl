@@ -96,6 +96,12 @@
 		@test rand(rng, DistributionCone(VectorSpatial(0., 0., -1.), 30u"°")).z < -cos(π / 6) + 1e-12
 		@test_throws ArgumentError DistributionCone(axis, -0.1)
 		@test_throws ArgumentError DistributionCone(axis, 3.2)
+		# Float32(π) > π, but it is the closest representable angle
+		axis32 = VectorSpatial(1f0, -2f0, 2f0)
+		for α ∈ (Float32(π), 180f0u"°", getAngleBetween(axis32, -axis32))
+			@test DistributionCone(axis32, α).oneMinusCosHalfAngle === 2f0
+		end
+		@test_throws ArgumentError DistributionCone(axis32, nextfloat(Float32(π)))
 		@test_throws ArgumentError DistributionCone(VectorSpatial(0., 0., 0.), 0.1)
 	end
 

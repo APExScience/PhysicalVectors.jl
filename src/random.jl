@@ -146,7 +146,7 @@ end
 
 DistributionCone(axis::VectorSpatial{3}, halfAngle::AngleType) = begin
 	α = toRadians(halfAngle)
-	zero(α) ≤ α ≤ π || throw(ArgumentError("The half-opening angle of the cone must be in [0, π]."))
+	zero(α) ≤ α ≤ oftype(α, π) || throw(ArgumentError("The half-opening angle of the cone must be in [0, π]."))
 	F = numericType(eltype(axis))
 	zAxis = VectorSpatial(SVector{3, F}(0, 0, 1))
 	R = getRotationMatrix(zAxis, axis)

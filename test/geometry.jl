@@ -79,6 +79,67 @@
 		end
 	end
 
+	@testset "causal character: scale of the vector" begin
+		# squares would overflow or underflow without rescaling
+		for F ∈ (Float32, Float64), s ∈ (floatmax(F) / 8, 1, 8 * floatmin(F))
+			@test isTimelike(FourPosition(F[0, 0, 0, 1] * F(s)))
+			@test isSpacelike(FourPosition(F[1, 0, 0, 0] * F(s)))
+			@test isLightlike(FourPosition(F[0, 3, 4, 5] * F(s)); rtol = 0)
+			@test isTimelike(FourPosition(F[0, 0, 0, 1] * F(s)), MetricMinkowski(4, F, MostlyMinus))
+		end
+		@test isTimelike(FourPosition([0f0, 0f0, 0f0, 1f20] .* u"m"))
+		@test isTimelike(FourPosition(MVector(0., 0., 0., 1e200)))
+		@test isTimelike(FourPosition(1, 0, 0, 2))
+		@test isLightlike(FourPosition([0., 0.] .* u"m"))
+		for x ∈ (NaN, Inf, -Inf), f ∈ (isTimelike, isSpacelike, isLightlike)
+			@test_throws DomainError f(VectorLorentz(x, 1.))
+			@test_throws DomainError f(VectorLorentz(1., x), MetricMinkowski(2))
+		end
+		@test_throws DimensionMismatch isTimelike(VectorLorentz(1., 2.), MetricMinkowski(4))
+	end
+
+	@testset "causal character: scale of the metric" begin
+		k = FourMomentum(0.1, 0.2, 0.3, sqrt(0.14))
+		for s ∈ (1e-9, 1e-3, 1., 1e9), convention ∈ (MostlyPlus, MostlyMinus)
+			g = MetricMinkowski(s * Matrix(MetricMinkowski(4, convention)))
+			@test isTimelike(VectorLorentz(0., 0., 0., 1.), g)
+			@test isSpacelike(VectorLorentz(1., 0., 0., 0.), g)
+			@test isLightlike(k, g)
+		end
+		# metrics close to the largest and smallest floating-point numbers
+		for F ∈ (Float32, Float64), s ∈ (floatmax(F) / 2, nextfloat(zero(F)))
+			g = MetricMinkowski(s * Matrix(MetricMinkowski(4, F)))
+			@test isSpacelike(VectorLorentz(F[1.9, 1.9, 1.9, 0.1]), g)
+			@test isTimelike(VectorLorentz(F[0.1, 0.1, 0.1, 1.9]), g)
+			@test isLightlike(VectorLorentz(F[3, 4, 0, 5]), g)
+		end
+		# coordinates (x, y, z, t) in S.I. units
+		c = Cosmonstants.Unitless.c
+		g = MetricMinkowski(Matrix(Diagonal([1., 1., 1., -c ^ 2])))
+		@test isLightlike(VectorLorentz(c, 0., 0., 1.), g)
+		@test isTimelike(VectorLorentz(0.9c, 0., 0., 1.), g)
+		@test isSpacelike(VectorLorentz(1.1c, 0., 0., 1.), g)
+		# metric with off-diagonal terms: 2x² + 2xt - 3t² vanishes for x / t = (√7 - 1) / 2
+		g = MetricMinkowski([2. 1.; 1. -3.])
+		@test isLightlike(VectorLorentz((sqrt(7) - 1) / 2, 1.), g)
+		@test isTimelike(VectorLorentz(0.8, 1.), g)
+		@test isSpacelike(VectorLorentz(0.85, 1.), g)
+	end
+
+	@testset "causal character: type stability and allocations" begin
+		countAllocations(v) = @allocated isTimelike(v)
+		countAllocations(v, m) = @allocated isTimelike(v, m)
+		for v ∈ (FourMomentum(1., 0., 0., 2.), FourMomentum(1f0, 0f0, 0f0, 2f0), FourMomentum([1., 0., 0., 2.] .* u"GeV/c"))
+			m = MetricMinkowski(4)
+			@test @inferred isTimelike(v)
+			@test @inferred isTimelike(v, m)
+			countAllocations(v)
+			countAllocations(v, m)
+			@test countAllocations(v) == 0
+			@test countAllocations(v, m) == 0
+		end
+	end
+
 	@testset "spacetime interval" begin
 		x1 = FourPosition(1., 2., 3., 10.)
 		x2 = FourPosition(2., 2., 3., 13.)
@@ -106,6 +167,19 @@ end
 		@test (r, θ, φ) == (2., π / 4, π / 4)
 		ρ, φ, z = getCylindricalCoordinates(VectorSpatial([3., 4., -1.] .* u"m"))
 		@test ρ == 5u"m" && z == -1u"m" && φ ≈ atan(4, 3)
+	end
+
+	@testset "negative zeros" begin
+		# equal vectors have equal angles, in (-π, π]
+		for F ∈ (Float32, Float64), unit ∈ (1, u"m")
+			v2 = VectorSpatial(F[-1, -0.] * unit)
+			v3 = VectorSpatial(F[-1, -0., -0.] * unit)
+			@test getAzimuthalAngle(v2) === getAzimuthalAngle(v3) === F(π)
+			@test getPolarCoordinates(v2).φ === F(π)
+			@test getSphericalCoordinates(v3).φ === getCylindricalCoordinates(v3).φ === F(π)
+		end
+		@test getAzimuthalAngle(-VectorSpatial(0., 0., 1.)) === 0.
+		@test getPolarAngle(-VectorSpatial(0., 0., 0.)) === getSphericalCoordinates(-VectorSpatial(0., 0., 0.)).θ === 0.
 	end
 
 	@testset "round trips" begin

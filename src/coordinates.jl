@@ -29,10 +29,11 @@ export
 	getPolarAngle(v::VectorSpatial{3}) -> AbstractFloat
 
 Compute the polar angle `θ ∈ [0, π]` of a 3D vector, measured from the +z axis.
+It is undefined for the zero vector, for which `0` is returned.
 """
 @inline getPolarAngle(v::VectorSpatial{3}) = begin
 	x, y, z = getComponents(v)
-	return atan(hypot(x, y), z)
+	return computeAngleFromAxis(hypot(x, y), z)
 end
 
 
@@ -42,8 +43,18 @@ end
 
 Compute the azimuthal angle `φ ∈ (-π, π]` of a 2D or 3D vector, measured from the +x axis towards the +y axis.
 Use `mod2pi` to obtain an angle in `[0, 2π)`.
+It is undefined for vectors along the z axis and for the zero vector, for which `0` is returned.
 """
-@inline getAzimuthalAngle(v::Union{VectorSpatial{2}, VectorSpatial{3}}) = atan(v[2], v[1])
+@inline getAzimuthalAngle(v::Union{VectorSpatial{2}, VectorSpatial{3}}) = computeAngleFromAxis(v[2], v[1])
+
+
+@doc """
+	computeAngleFromAxis(y, x) -> AbstractFloat
+
+Compute `atan(y, x)`, treating negative zeros as positive ones, so that equal vectors have equal angles (e.g., `π` rather than `-π` for `y = -0.0` and `x < 0`).
+This function is neither exported nor public, as it is intended for internal use within the package.
+"""
+@inline computeAngleFromAxis(y::Number, x::Number) = atan(y + zero(y), x + zero(x)) # -0.0 + 0.0 = 0.0
 
 
 # ----------------------------------------------------------------------------------------------- #
@@ -67,12 +78,12 @@ The result is a named tuple; lengths keep the units of `v` and angles are in rad
 @inline getSphericalCoordinates(v::VectorSpatial{3}) = begin
 	x, y, z = getComponents(v)
 	ρ = hypot(x, y)
-	return (r = hypot(ρ, z), θ = atan(ρ, z), φ = atan(y, x))
+	return (r = hypot(ρ, z), θ = computeAngleFromAxis(ρ, z), φ = computeAngleFromAxis(y, x))
 end
 
 @inline getCylindricalCoordinates(v::VectorSpatial{3}) = begin
 	x, y, z = getComponents(v)
-	return (ρ = hypot(x, y), φ = atan(y, x), z = z)
+	return (ρ = hypot(x, y), φ = computeAngleFromAxis(y, x), z = z)
 end
 
 

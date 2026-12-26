@@ -131,6 +131,38 @@ end
 		@test isMostlyPlus(MetricMinkowski([2. 1.; 1. -3.]))
 		@test isMostlyPlus(MetricMinkowski(fill(-2., 1, 1)))
 		@test isMostlyMinus(MetricMinkowski(fill(2., 1, 1)))
+		# axes in very different units (`Float32` has the smallest range of eigenvalues)
+		c = Cosmonstants.Unitless.c
+		for F ∈ (Float32, Float64)
+			@test isMostlyPlus(MetricMinkowski(Matrix(Diagonal(F[1, 1, 1, -c ^ 2]))))
+			@test isMostlyMinus(MetricMinkowski(Matrix(Diagonal(F[-1, -1, -1, c ^ 2]))))
+			@test MetricEuclid(Matrix(Diagonal(F[1, 1e10, 5e9]))) isa MetricEuclid{3, F}
+		end
+		# nearly null axes, for which the diagonal entries do not give the scale
+		@test isMostlyPlus(MetricMinkowski([0. 1. 0.; 1. 0. 0.; 0. 0. 1.][[1, 3, 2], [1, 3, 2]] - Diagonal([0., 0., 1e-20])))
+		# the signature is recovered for random scales of the axes
+		rng = Xoshiro(21)
+		for _ ∈ 1 : 200
+			# Lorentzian by construction: the spatial block is positive definite and the temporal entry is negative
+			A = randn(rng, 3, 3)
+			b = randn(rng, 3)
+			g = [(A * A' + I) b; b' -1.]
+			s = exp10.(8 .* (2 .* rand(rng, 4) .- 1))
+			@test isMostlyPlus(MetricMinkowski(Matrix(Symmetric(g .* s .* s'))))
+		end
+		@test_throws ArgumentError MetricMinkowski([1. 1. 0.; 1. 1. 0.; 0. 0. -1e17]) # degenerate, whatever the scales
+		@test_throws ArgumentError MetricMinkowski([1. 1. 0.; 0. 1. 0.; 0. 0. -1e17]) # not symmetric, whatever the scales
+		# a scaling by the largest elements alone does not recover the signature here
+		B = [0. 1. 1.; 1. 0. -1.; 1. -1. -1.]
+		for d ∈ ([1., c, 1.], [1., 1., c], [c, 1., 1 / c])
+			@test isMostlyPlus(MetricMinkowski(Matrix(Symmetric(d .* B .* d'))))
+		end
+		# extreme asymmetric matrices, whose small elements must not underflow in the rescaling
+		@test_throws ArgumentError MetricMinkowski([1e300 1e-200; 0. 0.])
+		@test_throws ArgumentError MetricMinkowski(Float32[1f38 1f-27; 0 0])
+		@test_throws ArgumentError MetricEuclid(Float16[100 1e-7; 0 0])
+		@test_throws ArgumentError MetricMinkowski([1. 0.; 0. -Inf])
+		@test_throws ArgumentError MetricEuclid([1. 0.; 0. NaN])
 		# a tiny asymmetry from rounding is accepted
 		@test MetricMinkowski([1. 1e-17; 0. -1.]) isa MetricMinkowski
 

@@ -143,7 +143,8 @@ end
 @doc """
 	isRotationMatrix(R::AbstractMatrix; atol) -> Bool
 
-Check whether `R` is a proper rotation matrix, i.e., square, orthogonal (`R' * R ≈ I`), and with `det(R) ≈ 1` (no reflection).
+Check whether `R` is a proper rotation matrix, i.e., square, real, orthogonal (`R' * R ≈ I`), and with `det(R) ≈ 1` (no reflection).
+Matrices with complex elements are accepted only if their imaginary parts vanish within `atol`.
 
 # Input
 - `R` [`AbstractMatrix`]: the matrix to check
@@ -154,6 +155,7 @@ Check whether `R` is a proper rotation matrix, i.e., square, orthogonal (`R' * R
 """
 function isRotationMatrix(R::AbstractMatrix; atol::Real = sqrt(eps(float(real(eltype(R))))))
 	size(R, 1) == size(R, 2) || return false
+	isreal(R) || all(x -> abs(imag(x)) ≤ atol, R) || return false
 	return isapprox(R' * R, I; atol = atol) && isapprox(det(R), 1; atol = atol)
 end
 
@@ -203,8 +205,12 @@ end
 end
 
 @inline rotate(v::VectorSpatial{D}, θ::AngleType, i::Integer, j::Integer) where {D} = begin
-	(1 ≤ i ≤ D && 1 ≤ j ≤ D) || throw(ArgumentError("The indices of the rotation plane must be between 1 and $(D)."))
-	i ≠ j || throw(ArgumentError("The indices of the rotation plane must be different."))
+	if ! (1 ≤ i ≤ D && 1 ≤ j ≤ D)
+		throw(ArgumentError("The indices of the rotation plane must be between 1 and $(D)."))
+	end
+	if i == j
+		throw(ArgumentError("The indices of the rotation plane must be different."))
+	end
 	
 	s, c = sincos(toRadians(θ))
 	u = SVector(v.vector) * one(c)

@@ -171,7 +171,10 @@ Determines whether the given metric is Lorentzian, based on its signature.
 	getMetricEigenvalueSigns(m::AbstractMatrix) -> (nPositive, nNegative)
 
 Validate a candidate metric tensor and count its positive and negative eigenvalues, which define its signature.
-Throws a `DimensionMismatch` if `m` is not square, and an `ArgumentError` if it is empty, not symmetric, or degenerate (zero eigenvalue).
+Throws a `DimensionMismatch` if `m` is not square, and an `ArgumentError` if it is empty, not symmetric, or degenerate (zero eigenvalue), or has elements that are not finite.
+The axes are first rescaled (see `equilibrateMetric`), which does not change the signature, so that coordinates with very different units are accepted, e.g., `diag(1, 1, 1, -c²)` in S.I. units.
+Symmetry and degeneracy are then checked up to a relative tolerance equal to the square root of the machine epsilon.
+An axis whose elements are all tiny cannot be distinguished from one in small units: a coordinate singularity blurred by rounding, e.g., `diag(1, 1, sin(π)^2, -1)`, is not detected as degenerate.
 Validation only happens when a metric is constructed, so it does not affect the performance of computations.
 This function is *not* exported, as it is intended for internal use within the package.
 """
@@ -182,6 +185,8 @@ function getMetricEigenvalueSigns(m::AbstractMatrix)
 
 	M = float.(Matrix(m))
 	tolerance = sqrt(eps(real(eltype(M))))
+	all(isfinite, M) || throw(ArgumentError("The elements of a metric tensor must be finite."))
+	M = equilibrateMetric(M)
 	isapprox(M, transpose(M); rtol = tolerance) || throw(ArgumentError("A metric tensor must be symmetric."))
 
 	λ = eigvals(Symmetric(M))
@@ -191,6 +196,38 @@ function getMetricEigenvalueSigns(m::AbstractMatrix)
 	nPositive + nNegative == d || throw(ArgumentError("A metric tensor must be non-degenerate (no zero eigenvalues)."))
 
 	return nPositive, nNegative
+end
+
+
+@doc """
+	equilibrateMetric(M::AbstractMatrix{<: AbstractFloat}) -> AbstractMatrix
+
+Rescale the axes of a metric tensor, `Mᵢⱼ → Mᵢⱼ / (sᵢ sⱼ)` with `sᵢ > 0`, to remove large differences between their units.
+By Sylvester's law of inertia, this preserves the numbers of positive and negative eigenvalues for any `s`.
+
+The rows are first divided by the square roots of their largest magnitudes, and then iteratively by those of the sums of their magnitudes, until all sums are between 0.9 and 1.1 (symmetric Sinkhorn-Knopp iteration).
+The number of iterations is limited, since convergence can be slow for some patterns of zeros; the result is then still a valid rescaling, but possibly not the best one.
+Throws an `ArgumentError` if a row and the corresponding column are zero, since the metric is then degenerate.
+This function is *not* exported, as it is intended for internal use within the package.
+"""
+function equilibrateMetric(M::AbstractMatrix{<: AbstractFloat})
+	# rows and columns are combined, since the symmetry of M is only checked after the rescaling
+	combineRows(f, A) = [max(f(abs, view(A, i, :)), f(abs, view(A, :, i))) for i ∈ axes(A, 1)]
+	# dividing by the product keeps symmetric matrices exactly symmetric, and nonzero rows nonzero
+	rescale(A, s) = A ./ (s .* transpose(s))
+
+	largest = combineRows(maximum, M)
+	if any(iszero, largest)
+		throw(ArgumentError("A metric tensor must be non-degenerate (no zero eigenvalues)."))
+	end
+	A = rescale(M, sqrt.(largest))
+
+	for _ ∈ 1 : 1000
+		sums = combineRows(sum, A)
+		all(x -> 9 ≤ 10x ≤ 11, sums) && break
+		A = rescale(A, sqrt.(sums))
+	end
+	return A
 end
 
 

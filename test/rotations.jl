@@ -49,6 +49,8 @@
 		@test ! isRotationMatrix([1. 0. 0.; 0. 1. 0.; 0. 0. -1.])
 		@test ! isRotationMatrix([1. 1.; 0. 1.])
 		@test ! isRotationMatrix(ones(2, 3))
+		@test ! isRotationMatrix([im 0; 0 -im]) # unitary, with unit determinant, but not real
+		@test isRotationMatrix(complex(R))
 		@test rotate(v, Matrix(R)) ≈ rotate(v, R)
 	end
 

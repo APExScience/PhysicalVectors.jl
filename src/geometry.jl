@@ -91,23 +91,62 @@ end
 
 Classify a Lorentz vector by the sign of its squared norm in the mostly-plus convention:
 `-1` for timelike, `0` for lightlike, and `+1` for spacelike vectors.
-The squared norm is considered zero if its magnitude does not exceed `rtol` times the sum of the squares of the components.
+The squared norm `Σᵢⱼ gᵢⱼ vᵢ vⱼ` is considered zero if its magnitude does not exceed `rtol * Σᵢⱼ |gᵢⱼ vᵢ vⱼ|`; without a metric, this sum is that of the squares of the components.
+The result therefore depends neither on the scale of the vector nor on that of the metric.
+Throws a `DomainError` if a component is not finite.
 """
-@inline getCausalSign(v::AbstractLorentzVector, squareMostlyPlus::Number, rtol::Real) = begin
-	tolerance = rtol * sum(abs2, getComponents(v))
+@inline getCausalSign(v::AbstractLorentzVector; rtol::Real = getDefaultCausalTolerance(v)) = begin
+	u = VectorLorentz(rescaleToUnity(getFiniteComponents(v)))
+	return getCausalSign(dot(u, u), rtol * sum(abs2, getComponents(u)))
+end
+
+@inline getCausalSign(v::AbstractLorentzVector, m::AbstractMetric; rtol::Real = getDefaultCausalTolerance(v)) = begin
+	isMetricLorentzian(m) || throw(ArgumentError("The causal character of a vector is only defined for Lorentzian metrics."))
+	length(v) == numberOfDimensions(m) || throw(DimensionMismatch("Vector and metric dimensions do not match."))
+	u = rescaleToUnity(getFiniteComponents(v))
+	g = rescaleToUnity(getMetricTensor(m))
+	w = abs.(u)
+	return getCausalSign(getMetricSignatureSign(m) * dot(u, g * u), rtol * dot(w, abs.(g) * w))
+end
+
+@inline getCausalSign(squareMostlyPlus::Number, tolerance::Number) = begin
 	squareMostlyPlus < -tolerance && return -1
 	squareMostlyPlus > tolerance && return 1
 	return 0
 end
 
-@inline getCausalSign(v::AbstractLorentzVector; rtol::Real = getDefaultCausalTolerance(v)) = begin
-	return getCausalSign(v, dot(v, v), rtol)
+
+@doc """
+	getFiniteComponents(v::AbstractLorentzVector) -> SVector
+
+Return the components of `v`, or throw a `DomainError` if one of them is not finite.
+This function is neither exported nor public, as it is intended for internal use within the package.
+"""
+@inline getFiniteComponents(v::AbstractLorentzVector) = begin
+	w = SVector(getComponents(v))
+	all(isfinite, w) || throwNonFiniteCausalCharacter(v)
+	return w
 end
 
-@inline getCausalSign(v::AbstractLorentzVector, m::AbstractMetric; rtol::Real = getDefaultCausalTolerance(v)) = begin
-	isMetricLorentzian(m) || throw(ArgumentError("The causal character of a vector is only defined for Lorentzian metrics."))
-	return getCausalSign(v, getMetricSignatureSign(m) * dot(v, v, m), rtol)
+@noinline throwNonFiniteCausalCharacter(v::AbstractLorentzVector) = throw(DomainError(v, "The causal character of a vector is only defined for finite components."))
+
+
+@doc """
+	rescaleToUnity(a::StaticArray) -> StaticArray
+
+Divide the finite elements of `a` by a positive factor such that the largest one is dimensionless and has a magnitude in `[1, 2)`, so that products of elements do not overflow, and do not all underflow.
+The factor is a power of two (in the units of `a`), so that the division does not introduce rounding errors, except in elements that become subnormal.
+An array of zeros only loses its units.
+This function is neither exported nor public, as it is intended for internal use within the package.
+"""
+@inline rescaleToUnity(a::StaticArray) = begin
+	b = float.(a)
+	b = b / oneunit(eltype(b))
+	largest = maximum(abs, b)
+	iszero(largest) && return b
+	return b / ldexp(one(largest), exponent(largest))
 end
+
 
 @inline getDefaultCausalTolerance(v::AbstractLorentzVector) = sqrt(eps(numericType(eltype(v))))
 
@@ -121,7 +160,8 @@ Determine the causal character of a Lorentz vector, i.e., whether it lies inside
 This does not depend on the signature convention of the metric.
 Without a metric, the default Minkowski metric is used.
 
-The squared norm `v ⋅ v` is compared with zero up to a relative tolerance `rtol` (by default, the square root of the machine epsilon), relative to the sum of the squares of the components.
+The squared norm `v ⋅ v` is compared with zero up to a relative tolerance `rtol` (by default, the square root of the machine epsilon), relative to the sum of the magnitudes of its terms, `Σᵢⱼ |gᵢⱼ vᵢ vⱼ|` (the sum of the squares of the components for the default metric).
+The result does not depend on the scale of the vector or of the metric.
 With this definition, the zero vector is lightlike.
 
 A massive particle therefore also counts as lightlike if its Lorentz factor exceeds about `1 / √(2 rtol)`, i.e., `γ ≈ 5.8 × 10³` for `Float64` and `γ ≈ 38` for `Float32` with the default tolerance.
@@ -135,6 +175,10 @@ For `γ` above about `1 / √eps` (`7 × 10⁷` for `Float64`), the mass is lost
 
 # Output
 - `Bool`
+
+# Exceptions
+- `ArgumentError` if the metric is not Lorentzian
+- `DomainError` if a component of `v` is not finite
 """
 @inline isTimelike(v::AbstractLorentzVector, args...; kwargs...) = getCausalSign(v, args...; kwargs...) == -1
 @inline isSpacelike(v::AbstractLorentzVector, args...; kwargs...) = getCausalSign(v, args...; kwargs...) == 1
