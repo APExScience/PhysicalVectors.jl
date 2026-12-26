@@ -62,6 +62,21 @@
 		@test isLightlike(VectorLorentz(0., 0.))
 		@test isLightlike(VectorLorentz(1., 1. + 1e-6); rtol = 1e-5)
 		@test_throws ArgumentError isTimelike(VectorLorentz(0., 1.), MetricEuclid(2))
+		# ultra-relativistic massive particles: p ⋅ p / Σpᵢ² ≈ -1 / 2γ², so they count as lightlike for γ > 1 / √(2 rtol)
+		buildMomentum(F, γ) = FourMomentum(F[0, 0, sqrt(big(γ) ^ 2 - 1), γ])
+		for (F, γBelow, γAbove) ∈ ((Float64, 5e3, 6e3), (Float32, 35, 42))
+			@test isTimelike(buildMomentum(F, γBelow))
+			@test isLightlike(buildMomentum(F, γAbove))
+			@test isTimelike(buildMomentum(F, γAbove); rtol = 8eps(F))
+		end
+		@test isTimelike(buildMomentum(Float64, 1e7); rtol = 8eps())
+		@test isLightlike(buildMomentum(Float64, 1e9); rtol = 0)
+		# photons remain lightlike with the smaller tolerance
+		rng = Xoshiro(7)
+		for F ∈ (Float32, Float64)
+			directions = rand(rng, DistributionIsotropic(3, F), 1000)
+			@test all(n -> isLightlike(FourMomentum(n..., norm(n)); rtol = 8eps(F)), directions)
+		end
 	end
 
 	@testset "spacetime interval" begin

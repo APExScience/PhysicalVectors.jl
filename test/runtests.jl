@@ -13,6 +13,7 @@ const FieldAccessError = isdefined(Core, :FieldError) ? Core.FieldError : ErrorE
 
 include("testMetric.jl")
 include("testVector.jl")
+include("testBroadcasting.jl")
 include("testRotations.jl")
 include("testGeometry.jl")
 include("testRandom.jl")

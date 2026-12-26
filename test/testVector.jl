@@ -247,6 +247,27 @@ end
 		@test result.vector == SVector(0.5, 1.0, 1.5)
 	end
 
+	@testset "multiplication and division by units" begin
+		unitAllocations(v) = @allocated v * u"m"
+		for vectorType ∈ (VectorSpatial, VectorLorentz, FourPosition, FourVelocity, FourMomentum, FourCurrentDensity), F ∈ (Float32, Float64)
+			v = vectorType(F[3, 0, 1])
+			for result ∈ (v * u"m", u"m" * v, v / u"m^-1")
+				@test result isa vectorType{3, typeof(one(F) * u"m")}
+				@test result == v * 1u"m"
+			end
+			@test (@inferred v * u"m") isa vectorType
+			@test (@inferred v / u"s") == v / 1u"s"
+			@test (v * u"m") / u"m" == v
+			unitAllocations(v)
+			@test unitAllocations(v) == 0
+		end
+		# the product of a Lorentz vector with units is the Minkowski one, not the Euclidean one
+		p = FourMomentum(3., 0., 0., 1.)
+		@test norm²(p * u"kg * m / s") == 8u"(kg * m / s)^2"
+		@test norm²(p * u"kg * m / s") == norm²(p) * u"(kg * m / s)^2"
+		@test PhysicalVectors.getComponents(VectorSpatial(MVector(1., 2.)) * u"m") isa MVector
+	end
+
 	@testset "scalar divided by vector (component-wise)" begin
 		result = scalar / v1
 		@test result isa VectorSpatial
@@ -366,6 +387,9 @@ end
 	@test getEnergy(FourMomentum([0., 0., 0., 1.] .* u"kg * m / s")) == c * u"J"
 	@test PhysicalVectors.getChargeDensity(FourCurrentDensity(0., 0., 0., c)) == 1.
 	@test PhysicalVectors.getChargeDensity(FourCurrentDensity([0., 0., 0., c] .* u"A / m^2")) == 1u"C / m^3"
+	@test getChargeDensity(FourCurrentDensity(1., 2., 3., 2c)) == 2.
+	@test getCurrentDensity(FourCurrentDensity(1., 2., 3., c)) == VectorSpatial(1., 2., 3.)
+	@test getCurrentDensity(FourCurrentDensity([1., 2., 3., c] .* u"A / m^2")) == VectorSpatial(1., 2., 3.) * u"A / m^2"
 	@test_throws ArgumentError getTime(FourPosition(0im, 0im, 0im, 1im))
 
 	@testset "unit toggler: precision of the input is kept" begin
@@ -421,6 +445,22 @@ end
 
 	@testset "component types" begin
 		@test_throws ArgumentError FourPosition(1.0u"kg", 0., 0., 1.0u"m")
+		for vectorType ∈ (VectorSpatial, VectorLorentz, FourPosition)
+			@test_throws ArgumentError vectorType(1.0u"m", 1.0u"s")
+			@test_throws ArgumentError vectorType([1.0u"m", 1.0u"s"])
+			@test_throws ArgumentError vectorType(1u"kg", 0u"m", 0u"m", 1u"m")
+			@test (@inferred vectorType(1, 2.0, 3f0)) == [1., 2., 3.]
+			@test vectorType(1u"m", 2.0u"km") == [1., 2000.] .* u"m"
+		end
+		# building a vector from many numbers does not allocate memory either
+		buildUniform(x) = VectorSpatial(ntuple(i -> x, Val(33))...)
+		buildMixed(x, y) = VectorSpatial(ntuple(i -> isodd(i) ? x : y, Val(33))...)
+		uniformAllocations(x) = @allocated buildUniform(x)
+		mixedAllocations(x, y) = @allocated buildMixed(x, y)
+		uniformAllocations(1.)
+		mixedAllocations(1., 2)
+		@test uniformAllocations(1.) == 0
+		@test mixedAllocations(1., 2) == 0
 		@test_throws ArgumentError VectorSpatial(SVector{2, Real}(1, 2.))
 		@test eltype(VectorSpatial(Real[1, 2.])) == Float64
 		@test eltype(VectorLorentz(1, 2.)) == Float64
