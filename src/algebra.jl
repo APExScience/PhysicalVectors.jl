@@ -12,9 +12,12 @@ export
 	dot
 
 Defines the `dot` function, which is typically used to compute the dot product of two vectors. 
-This is a placeholder definition and should be extended with specific methods for the desired types.
 """
-function dot 
+LinearAlgebra.dot(v1::AbstractPhysicalVector, v2::AbstractPhysicalVector) = throwIncompatibleVectors("dot", v1, v2)
+LinearAlgebra.dot(v1::AbstractPhysicalVector, v2::AbstractPhysicalVector, ::AbstractMetric) = throwIncompatibleVectors("dot", v1, v2)
+
+@noinline throwIncompatibleVectors(operation::String, v1::AbstractPhysicalVector, v2::AbstractPhysicalVector) = begin
+	throw(ArgumentError("`$(operation)` is not defined between $(nameof(typeof(v1))) and $(nameof(typeof(v2))); convert one of them explicitly."))
 end
 
 
@@ -26,8 +29,7 @@ end
 Defines the `cross` function commonly used for vector products. 
 This is a placeholder definition and should be extended with specific methods for the desired types.
 """
-function cross 
-end
+LinearAlgebra.cross
 
 
 # ----------------------------------------------------------------------------------------------- #
@@ -76,26 +78,9 @@ The squares of the components are summed directly, without rescaling, so compone
 # Exceptions
 - `DomainError` if ``\langle v, v \rangle < 0`` (e.g., a timelike Lorentz vector without a metric)
 """
-@inline norm(v::AbstractPhysicalVector) = sqrt(norm²(v))
-@inline norm(v::AbstractPhysicalVector, metric::AbstractMetric) = sqrt(norm²(v, metric))
+@inline LinearAlgebra.norm(v::AbstractPhysicalVector) = sqrt(norm²(v))
+@inline LinearAlgebra.norm(v::AbstractPhysicalVector, metric::AbstractMetric) = sqrt(norm²(v, metric))
 
-
-# ----------------------------------------------------------------------------------------------- #
-#
-@doc """
-	throwIncompatibleVectors(operation::String, v1::AbstractPhysicalVector, v2::AbstractPhysicalVector)
-
-Guards for physical vectors of incompatible kinds.
-Without these, mixed calls fall through to the generic `AbstractVector` methods of `Base` and `LinearAlgebra`, which silently ignore the metric (e.g., a Euclidean `dot` between a spatial and
-a Lorentz vector) or return plain arrays (e.g., `FourPosition + FourMomentum`).
-Compatible combinations are handled by more specific methods defined for each vector type.
-"""
-@noinline throwIncompatibleVectors(operation::String, v1::AbstractPhysicalVector, v2::AbstractPhysicalVector) = begin
-	throw(ArgumentError("`$(operation)` is not defined between $(nameof(typeof(v1))) and $(nameof(typeof(v2))); convert one of them explicitly."))
-end
-
-dot(v1::AbstractPhysicalVector, v2::AbstractPhysicalVector) = throwIncompatibleVectors("dot", v1, v2)
-dot(v1::AbstractPhysicalVector, v2::AbstractPhysicalVector, ::AbstractMetric) = throwIncompatibleVectors("dot", v1, v2)
 
 
 # ----------------------------------------------------------------------------------------------- #
@@ -148,7 +133,9 @@ end
 
 
 function Base.isapprox(vs1::AbstractArray{<: AbstractPhysicalVector}, vs2::AbstractArray{<: AbstractPhysicalVector}; kwargs...)
-	size(vs1) == size(vs2) || throw(DimensionMismatch("The arrays of vectors must have the same size (got $(size(vs1)) and $(size(vs2)))."))
+	if size(vs1) ≠ size(vs2)
+		throw(DimensionMismatch("The arrays of vectors must have the same size (got $(size(vs1)) and $(size(vs2)))."))
+	end
 	foreach(checkComparable, vs1, vs2)
 	return isapprox(collect(Iterators.flatten(vs1)), collect(Iterators.flatten(vs2)); kwargs...)
 end
@@ -173,7 +160,9 @@ Check that two vectors have the same length, and also the same kind if both are 
 This function is neither exported nor public, as it is intended for internal use within the package.
 """
 @inline checkComparable(v1::AbstractVector, v2::AbstractVector) = begin
-	length(v1) == length(v2) || throw(DimensionMismatch("Vector dimensions do not match."))
+	if length(v1) ≠ length(v2)
+		throw(DimensionMismatch("Vector dimensions do not match."))
+	end
 	return nothing
 end
 
@@ -235,21 +224,10 @@ end
 @inline Base.:(*)(u::Unitful.Units, v::AbstractPhysicalVector) = rebuildVector(v, u * getComponents(v))
 @inline Base.:(/)(v::AbstractPhysicalVector, u::Unitful.Units) = rebuildVector(v, getComponents(v) / u)
 
-
-@doc """
-	VectorWithScalarOperations
-
-Vector types that support component-wise operations with scalars (`v + a`, `a - v`, `a / v`, ...).
-These operations are not covariant, so they are not provided for physical four-vectors such as `FourMomentum`.
-This type is *not* exported, as it is intended for internal use within the package.
-"""
-const VectorWithScalarOperations = Union{VectorSpatial, VectorLorentz}
-
-@inline Base.:(+)(v::VectorWithScalarOperations, a::Number) = rebuildVector(v, getComponents(v) .+ a)
-@inline Base.:(+)(a::Number, v::VectorWithScalarOperations) = rebuildVector(v, a .+ getComponents(v))
-@inline Base.:(-)(v::VectorWithScalarOperations, a::Number) = rebuildVector(v, getComponents(v) .- a)
-@inline Base.:(-)(a::Number, v::VectorWithScalarOperations) = rebuildVector(v, a .- getComponents(v))
-@inline Base.:(/)(a::Number, v::VectorWithScalarOperations) = rebuildVector(v, a ./ getComponents(v))
+@inline Base.:(+)(v::Union{VectorSpatial, VectorLorentz}, a::Number) = rebuildVector(v, getComponents(v) .+ a)
+@inline Base.:(-)(v::Union{VectorSpatial, VectorLorentz}, a::Number) = rebuildVector(v, getComponents(v) .- a)
+@inline Base.:(-)(a::Number, v::Union{VectorSpatial, VectorLorentz}) = rebuildVector(v, a .- getComponents(v))
+@inline Base.:(/)(a::Number, v::Union{VectorSpatial, VectorLorentz}) = rebuildVector(v, a ./ getComponents(v))
 
 
 # ----------------------------------------------------------------------------------------------- #

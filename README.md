@@ -23,6 +23,7 @@ Functionalities such as Lorentz boosts, for example, are being implemented direc
 - Integration with `StaticArrays.jl` for efficient, allocation-free vector operations.
 - Support for custom (validated) metrics and dot products.
 - Rotations, coordinate systems (polar, spherical, cylindrical), and geometric quantities (angles, projections, causal character).
+- Rapidity, pseudorapidity, transverse momentum, and transverse mass of four-momenta.
 - Random vectors from common distributions (isotropic, uniform, cone, Gaussian, von Mises-Fisher, Lambertian) and random rotations.
 - Support for `Unitful` quantities.
 - Extensible framework for defining new vector types.
@@ -90,7 +91,7 @@ Approximate comparisons (`≈`) act on the components too, and do not use the me
 FourPosition(3., 0., 0., 0.) ≈ FourPosition(4., 0., 0., 1.)  # false
 ```
 
-Spatial vectors can be rotated (active rotations; Lorentz vectors are not accepted).
+Spatial vectors, and the spatial part of Lorentz vectors, can be rotated (active rotations).
 Angles are in radians or given as `Unitful` angles.
 ```julia
 v = VectorSpatial(1., 0., 0.)
@@ -99,6 +100,7 @@ rotate(VectorSpatial(1., 0.), 90u"°")        # 2D, counterclockwise: ≈ (0, 1)
 rotate(v, π / 2, 1, 2)                       # in the (x, y) plane, in any dimension
 R = getRotationMatrix(VectorSpatial(0., 0., 1.), VectorSpatial(1., 1., 0.))  # maps z onto (1, 1, 0) / √2
 rotate(v, R)
+rotate(FourMomentum(1., 0., 0., 2.), VectorSpatial(0., 0., 1.), π / 2)  # ≈ (0, 1, 0, 2), still a FourMomentum
 ```
 
 Random spatial vectors are drawn from distributions, using Julia's `rand`.
@@ -137,6 +139,16 @@ isTimelike(p)                    # true (massive particle)
 getSpacetimeInterval(FourPosition(0., 0., 0., 0.), FourPosition(1., 0., 0., 2.))  # -3.0
 ```
 
+Four-momenta can be described by their rapidity, pseudorapidity, transverse momentum, and transverse mass, with respect to the z axis (by default) or to any other direction.
+```julia
+p = FourMomentum(3., 0., 4., 13.) * u"GeV/c"
+getRapidity(p)                                # atanh(4 / 13) ≈ 0.318
+getPseudorapidity(p)                          # asinh(4 / 3) ≈ 1.099
+getTransverseMomentum(p)                      # 3.0 GeV/c
+uconvert(u"GeV/c^2", getTransverseMass(p))    # √(13² - 4²) ≈ 12.37 GeV/c²
+getRapidity(p, VectorSpatial(1., 0., 0.))     # along the x axis: atanh(3 / 13) ≈ 0.235
+```
+
 `Unitful` quantities are accepted as components, and units can also be attached to a whole vector, e.g., `FourMomentum(0., 0., 1., 2.) * u"kg * m / s"`.
 Mixing physical dimensions within a vector, as in `FourPosition(1u"kg", 0u"m", 0u"m", 1u"m")`, throws an `ArgumentError`.
 Vectors are stored as immutable `SVector`s by default, so that operations do not allocate memory; pass an `MVector` explicitly to obtain a mutable vector.
@@ -165,9 +177,3 @@ I was tempted to implement specific physical quantities such as `PositionVector`
 While this would be great for dispatching, it also creates some complications that would require loads of lines of code to fix, as well as some advanced macros.
 Therefore, the basic types are really `VectorSpatial` (for ND vectors), and `VectorLorentz` (for (N + 1)D vectors, where N is the number of spatial dimensions).
 Nevertheless, convenient types that I use a lot such as `FourMomentum`, `FourPosition`, `FourVelocity`, and `FourCurrentDensity` are provided.
-
-
-## To-do list
-
-- Compute some useful quantities such as rapidity, from the four-vectors. 
-

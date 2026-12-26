@@ -8,8 +8,8 @@ export
 #
 # Conventions
 # -----------
-# Rotations act on spatial vectors (`VectorSpatial`) only and are *active*: the vector is rotated,
-# not the coordinate system.
+# Rotations are *active*: the vector is rotated, not the coordinate system.
+# They act on spatial vectors, and on the spatial part of Lorentz vectors, whose temporal component does not change.
 # - 2D: a positive angle rotates counterclockwise.
 # - 3D: a positive angle rotates counterclockwise about the axis (right-hand rule).
 # - ND: a rotation in the plane `(i, j)` by a positive angle rotates the basis vector `eᵢ` towards `eⱼ`.
@@ -167,8 +167,9 @@ end
 	rotate(v::VectorSpatial{3}, axis::VectorSpatial{3}, θ) -> VectorSpatial{3}
 	rotate(v::VectorSpatial{D}, θ, i::Integer, j::Integer) -> VectorSpatial{D}
 	rotate(v::VectorSpatial{D}, R::AbstractMatrix) -> VectorSpatial{D}
+	rotate(v::AbstractLorentzVector, args...) -> AbstractLorentzVector
 
-Rotate a spatial vector (active rotation).
+Rotate a spatial vector, or the spatial part of a Lorentz vector (active rotation).
 1. `rotate(v, θ)`: 2D counterclockwise rotation by `θ`.
 2. `rotate(v, axis, θ)`: 3D rotation by `θ` about `axis` (right-hand rule), via the Rodrigues formula
 `v cosθ + (k × v) sinθ + k (k ⋅ v)(1 - cosθ)`, with `k` the unit axis.
@@ -177,18 +178,19 @@ Rotate a spatial vector (active rotation).
 `R` is not checked to be a rotation, for performance; use `isRotationMatrix` for that.
 
 The first three forms are computed directly, without building a matrix.
-Rotations are only defined for spatial vectors; Lorentz vectors are not accepted.
+For a Lorentz vector (e.g., `FourMomentum`), `args...` are the same as for a spatial vector with the dimension of its spatial part: `R` is a purely spatial matrix, and `i` and `j` are spatial indices.
+The temporal component and the kind of the vector do not change, and neither does its norm.
 Units of `v` are preserved, and so is its storage type (`SVector` or `MVector`).
 
 # Input
-- `v` [`VectorSpatial`]: the vector to be rotated
+- `v` [`VectorSpatial`, `AbstractLorentzVector`]: the vector to be rotated
 - `θ` [`AngleType`]: rotation angle (radians, or a `Unitful` angle)
 - `axis` [`VectorSpatial{3}`]: rotation axis (need not be normalised)
 - `i`, `j` [`Integer`]: indices of the basis vectors spanning the rotation plane
 - `R` [`AbstractMatrix`]: rotation matrix
 
 # Output
-- `VectorSpatial`: the rotated vector
+- the rotated vector, of the same kind as `v`
 """
 @inline rotate(v::VectorSpatial{2}, θ::AngleType) = begin
 	s, c = sincos(toRadians(θ))
@@ -225,6 +227,25 @@ end
 		throw(DimensionMismatch("Rotation matrix must be $(D) × $(D) for a $(D)D vector."))
 	end
 	return VectorSpatial(restoreStorage(v.vector, SMatrix{D, D}(R) * SVector(v.vector)))
+end
+
+# only the spatial part of a Lorentz vector is rotated
+@inline rotate(v::AbstractLorentzVector{3}, θ::AngleType) = replaceSpatialPart(v, rotate(getSpatialPart(v), θ))
+@inline rotate(v::AbstractLorentzVector{4}, axis::VectorSpatial{3}, θ::AngleType) = replaceSpatialPart(v, rotate(getSpatialPart(v), axis, θ))
+@inline rotate(v::AbstractLorentzVector, θ::AngleType, i::Integer, j::Integer) = replaceSpatialPart(v, rotate(getSpatialPart(v), θ, i, j))
+@inline rotate(v::AbstractLorentzVector, R::AbstractMatrix) = replaceSpatialPart(v, rotate(getSpatialPart(v), R))
+
+
+@doc """
+	replaceSpatialPart(v::AbstractLorentzVector, spatial::VectorSpatial) -> AbstractLorentzVector
+
+Return a vector of the same kind and storage as `v`, with the same temporal component and the given spatial part.
+This function is neither exported nor public, as it is intended for internal use within the package.
+"""
+@inline replaceSpatialPart(v::AbstractLorentzVector, spatial::VectorSpatial) = begin
+	t = getTemporalPart(v)
+	T = promote_type(eltype(spatial), typeof(t))
+	return rebuildVector(v, restoreStorage(getComponents(v), push(T.(SVector(getComponents(spatial))), T(t))))
 end
 
 
