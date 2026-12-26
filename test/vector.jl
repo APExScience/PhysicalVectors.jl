@@ -334,7 +334,7 @@ end
 		for typeA ∈ lorentzTypes, typeB ∈ lorentzTypes
 			a = typeA(1., 2.)
 			b = typeB(3., 4.)
-			@test a isa AbstractLorentzVector
+			@test a isa PhysicalVectors.AbstractLorentzVector
 			@test dot(a, b) == 1. * 3. - 2. * 4.
 			@test dot(a, b) == dot(VectorLorentz(1., 2.), VectorLorentz(3., 4.))
 			@test dot(a, b, MetricMinkowski(2, MostlyMinus)) == -(1. * 3. - 2. * 4.)
