@@ -48,7 +48,7 @@ Approximate comparisons (`≈`) act on the components too, and do not use the me
 FourPosition(3., 0., 0., 0.) ≈ FourPosition(4., 0., 0., 1.)  # false
 ```
 
-Spatial vectors can be rotated (active rotations; Lorentz vectors are not accepted).
+Spatial vectors, and the spatial part of Lorentz vectors, can be rotated (active rotations).
 Angles are in radians or given as `Unitful` angles.
 ```julia
 v = VectorSpatial(1., 0., 0.)
@@ -57,6 +57,7 @@ rotate(VectorSpatial(1., 0.), 90u"°")        # 2D, counterclockwise: ≈ (0, 1)
 rotate(v, π / 2, 1, 2)                       # in the (x, y) plane, in any dimension
 R = getRotationMatrix(VectorSpatial(0., 0., 1.), VectorSpatial(1., 1., 0.))  # maps z onto (1, 1, 0) / √2
 rotate(v, R)
+rotate(FourMomentum(1., 0., 0., 2.), VectorSpatial(0., 0., 1.), π / 2)  # ≈ (0, 1, 0, 2), still a FourMomentum
 ```
 
 Random spatial vectors are drawn from distributions, using Julia's `rand`.
@@ -94,6 +95,7 @@ p = FourMomentum(0., 0., 1., 2.)
 isTimelike(p)                    # true (massive particle)
 getSpacetimeInterval(FourPosition(0., 0., 0., 0.), FourPosition(1., 0., 0., 2.))  # -3.0
 ```
+
 
 `Unitful` quantities are accepted as components, and units can also be attached to a whole vector, e.g., `FourMomentum(0., 0., 1., 2.) * u"kg * m / s"`.
 Mixing physical dimensions within a vector, as in `FourPosition(1u"kg", 0u"m", 0u"m", 1u"m")`, throws an `ArgumentError`.

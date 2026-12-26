@@ -8,9 +8,6 @@ It provides a flexible and efficient framework for working with vectors that hav
 The vectors can be implemented in any dimension. 
 For instance, a `VectorLorentz` can be implemented in 1+1D, which enables a wide range of analyses.
 
-This package is closely related to [KinematicalFrameworks](https://github.com/rafaelab/KinematicalFrameworks.jl), which is currently under development (private).
-Functionalities such as Lorentz boosts, for example, are being implemented directly in this other package.
-
 
 ## Features
 
@@ -42,9 +39,3 @@ I was tempted to implement specific physical quantities such as `PositionVector`
 While this would be great for dispatching, it also creates some complications that would require loads of lines of code to fix, as well as some advanced macros.
 Therefore, the basic types are really `VectorSpatial` (for ND vectors), and `VectorLorentz` (for (N + 1)D vectors, where N is the number of spatial dimensions).
 Nevertheless, convenient types that I use a lot such as `FourMomentum`, `FourPosition`, `FourVelocity`, and `FourCurrentDensity` are provided.
-
-
-## To-do list
-
-- Compute some useful quantities such as rapidity, from the four-vectors. 
-
