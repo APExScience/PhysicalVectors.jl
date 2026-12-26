@@ -9,30 +9,6 @@ using Cosmonstants.Constants
 using UnitToggler
 
 
-import Base:
-	eltype,
-	getproperty,
-	ndims,
-	length,
-	size,
-	rand,
-	getindex,
-	setindex!,
-	IndexStyle
-
-import LinearAlgebra:
-	Diagonal,
-	I,
-	norm,
-	normalize,
-	dot,
-	cross
-
-import Random:
-	AbstractRNG
-
-
-	
 include("unitsConstants.jl")
 include("common.jl")
 include("signatures.jl")

@@ -135,12 +135,12 @@ For complex components, the first vector is conjugated, following `LinearAlgebra
 # Output
 - `Number`: the inner product of the two Lorentz vectors
 """
-function dot(v1::AbstractLorentzVector, v2::AbstractLorentzVector, m::AbstractMetric)
+function LinearAlgebra.dot(v1::AbstractLorentzVector, v2::AbstractLorentzVector, m::AbstractMetric)
 	length(v1) == length(v2) == size(m, 1) || throw(DimensionMismatch("Metric and vector dimensions do not match."))
 	return dot(getComponents(v1), getMetricTensor(m) * getComponents(v2))
 end
 
-function dot(v1::AbstractLorentzVector, v2::AbstractLorentzVector)
+function LinearAlgebra.dot(v1::AbstractLorentzVector, v2::AbstractLorentzVector)
 	length(v1) == length(v2) || throw(DimensionMismatch("Vector dimensions do not match."))
 	return dot(getSpatialPart(v1), getSpatialPart(v2)) - conj(getTemporalPart(v1)) * getTemporalPart(v2)
 end

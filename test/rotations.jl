@@ -94,11 +94,43 @@
 		@test eltype(rotate(VectorSpatial(1f0, 2f0, 3f0), VectorSpatial(0f0, 0f0, 1f0), 0.5f0)) == Float32
 	end
 
-	@testset "Lorentz vectors are not rotated" begin
-		@test_throws MethodError rotate(VectorLorentz(1., 2., 3.), π / 2)
-		@test_throws MethodError rotate(VectorLorentz(1., 2., 3., 4.), ez, π / 2)
-		@test_throws MethodError rotate(FourMomentum(1., 2., 3., 4.), 0.1, 1, 2)
+	@testset "Lorentz vectors" begin
+		axis = VectorSpatial(1., -2., 0.5)
+		R = getRotationMatrix(axis, 0.9)
+		for vectorType ∈ (VectorLorentz, FourPosition, FourVelocity, FourMomentum, FourCurrentDensity), unit ∈ (1, u"m")
+			v = vectorType([1., 2., 3., 5.] * unit)
+			x = getSpatialPart(v)
+			for args ∈ ((axis, 0.9), (R, ), (0.9, 1, 3), (axis, 30u"°"))
+				w = @inferred rotate(v, args...)
+				@test w isa vectorType
+				@test getSpatialPart(w) == rotate(x, args...)
+				@test getTemporalPart(w) === getTemporalPart(v)
+				@test norm²(w) ≈ norm²(v)
+			end
+			u = vectorType([1., 2., 5.] * unit)
+			@test rotate(u, 0.4) isa vectorType
+			@test getSpatialPart(rotate(u, 0.4)) == rotate(getSpatialPart(u), 0.4)
+		end
+		@test PhysicalVectors.getComponents(rotate(FourMomentum(MVector(1., 2., 3., 5.)), axis, 0.9)) isa MVector
+		@test eltype(rotate(FourMomentum(1f0, 2f0, 3f0, 5f0), VectorSpatial(0f0, 0f0, 1f0), 0.5f0)) == Float32
+		@test eltype(rotate(FourMomentum(1f0, 2f0, 3f0, 5f0), axis, 0.5)) == Float64
+		@test eltype(rotate(FourMomentum(1, 2, 3, 5), axis, 0.5)) == Float64
+
+		# the arguments refer to the spatial part only
+		p = FourMomentum(1., 2., 3., 5.)
+		@test_throws ArgumentError rotate(p, 0.1, 1, 4)
+		@test_throws DimensionMismatch rotate(p, Matrix(1. * I, 4, 4))
+		@test_throws MethodError rotate(p, 0.1)
 		@test_throws MethodError getRotationMatrix(VectorLorentz(1., 2., 3.), 0.1)
+
+		countAllocations(v, args...) = @allocated rotate(v, args...)
+		w = VectorLorentz(SVector{40}(ntuple(Float64, 40)))
+		countAllocations(w, 0.3, 1, 2)
+		@test countAllocations(w, 0.3, 1, 2) == 0
+		countAllocations(p, axis, 0.9)
+		countAllocations(p, R)
+		@test countAllocations(p, axis, 0.9) == 0
+		@test countAllocations(p, R) == 0
 	end
 
 end

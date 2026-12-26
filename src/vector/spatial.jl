@@ -72,11 +72,11 @@ For complex components, the first vector is conjugated, following `LinearAlgebra
 # Output
 - `Number`: the dot product of the two spatial vectors
 """
-function dot(v1::VectorSpatial, v2::VectorSpatial)
+function LinearAlgebra.dot(v1::VectorSpatial, v2::VectorSpatial)
 	return dot(v1.vector, v2.vector)
 end
 
-function dot(v1::VectorSpatial, v2::VectorSpatial, m::AbstractMetric)
+function LinearAlgebra.dot(v1::VectorSpatial, v2::VectorSpatial, m::AbstractMetric)
 	length(v1) == length(v2) == size(m, 1) || throw(DimensionMismatch("Metric and vector dimensions do not match."))
 	return dot(v1.vector, getMetricTensor(m) * v2.vector)
 end
@@ -101,7 +101,7 @@ It throws a `DimensionMismatch` error if the vectors are not 3D.
 # Notes
 The cross product is only defined for 3-dimensional vectors. Ensure that both input vectors have a length of 3 before calling this function.
 """
-function cross(v1::VectorSpatial, v2::VectorSpatial)
+function LinearAlgebra.cross(v1::VectorSpatial, v2::VectorSpatial)
 	if length(v1) ≠ 3 || length(v2) ≠ 3
 		throw(DimensionMismatch("Cross product is only defined for 3D vectors."))
 	end
