@@ -132,7 +132,7 @@ end
 		@test isMostlyPlus(MetricMinkowski(fill(-2., 1, 1)))
 		@test isMostlyMinus(MetricMinkowski(fill(2., 1, 1)))
 		# axes in very different units (`Float32` has the smallest range of eigenvalues)
-		c = Cosmonstants.Unitless.c
+		c = Cosmonstants.ɄnitSys.c_0
 		for F ∈ (Float32, Float64)
 			@test isMostlyPlus(MetricMinkowski(Matrix(Diagonal(F[1, 1, 1, -c ^ 2]))))
 			@test isMostlyMinus(MetricMinkowski(Matrix(Diagonal(F[-1, -1, -1, c ^ 2]))))

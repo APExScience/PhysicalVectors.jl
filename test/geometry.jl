@@ -114,7 +114,7 @@
 			@test isLightlike(VectorLorentz(F[3, 4, 0, 5]), g)
 		end
 		# coordinates (x, y, z, t) in S.I. units
-		c = Cosmonstants.Unitless.c
+		c = Cosmonstants.ɄnitSys.c_0
 		g = MetricMinkowski(Matrix(Diagonal([1., 1., 1., -c ^ 2])))
 		@test isLightlike(VectorLorentz(c, 0., 0., 1.), g)
 		@test isTimelike(VectorLorentz(0.9c, 0., 0., 1.), g)

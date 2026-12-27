@@ -51,7 +51,7 @@ In the case of "four" vectors (which can be in any dimension), the last entry co
 It has to be defined in a consistent way with respect to the spatial part, with the `c`s.
 ```julia
 using Cosmonstants
-c = Cosmonstants.Unitless.c # speed of light in S.I. units
+c = Cosmonstants.ɄnitSys.c_0 # speed of light in S.I. units
 X = FourPosition(1e10, 0., 0., c) # event at t = 1 s
 x = getSpatialPart(X)
 ct = getTemporalPart(X)

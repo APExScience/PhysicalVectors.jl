@@ -376,11 +376,16 @@ end
 	@test getUnitSystem(eltype(v2b)) == UnitfullSystem()
 	@test getUnitSystemModule(getUnitSystem(eltype(v1a))) === Cosmonstants.Unitless
 	@test getUnitSystemModule(getUnitSystem(eltype(v1b))) === Cosmonstants.Unitfull
-	@test Cosmonstants.Unitless.c isa Real
-	@test Cosmonstants.Unitfull.c isa Unitful.AbstractQuantity
+
+	# the constants of a unit system are its properties
+	@test getUnitSystem(eltype(v1a)).c_0 === Cosmonstants.Unitless.c_0
+	@test getUnitSystem(eltype(v1b)).c_0 === Cosmonstants.Unitfull.c_0
+	@test Cosmonstants.ɄnitSys.c_0 isa Real
+	@test Cosmonstants.UnitSys.c_0 isa Unitful.AbstractQuantity
+	@test Cosmonstants.UnitSys.c_0 == Cosmonstants.ɄnitSys.c_0 * u"m / s"
 
 	# the getters convert the temporal part with the speed of light of the matching unit system
-	c = Cosmonstants.Unitless.c
+	c = Cosmonstants.ɄnitSys.c_0
 	@test getTime(FourPosition(0., 0., 0., c)) == 1.
 	@test getTime(FourPosition([0., 0., 0., c] .* u"m")) == 1u"s"
 	@test getEnergy(FourMomentum(0., 0., 0., 1.)) == c

@@ -29,21 +29,24 @@ Return the plain floating-point type underlying `T` (e.g., `Float64` for both `F
 
 
 @doc """
-	_getSpeedOfLight(::Type{T}) -> Number
+	_convertPrecision(::Type{T}, x) -> Number
 
-Return the speed of light in vacuum, ``c``, taken from Cosmonstants.jl in the unit system of `T` and converted to the floating-point precision of `T`.
-The unit system is selected by dispatch through UnitToggler.jl (`getUnitSystem`): a plain number for `Real` types (S.I. value, in m/s) and a `Unitful` quantity in m/s for `Unitful` types.
-Converting the precision keeps, e.g., `Float32` vectors in `Float32` when they are multiplied or divided by ``c``.
-Both branches are resolved at compile time, so the result is a constant.
+Convert the constant `x` to the floating-point precision of `T`, keeping its units, if any.
+It is meant for the constants of a unit system, e.g., `_convertPrecision(T, U.c_0)` with `U = getUnitSystem(T)`: they have `Float64` values, which would otherwise promote, e.g., `Float32` vectors.
 This function is *not* exported, as it is intended for internal use within the package.
+
+# Input
+- `T` [`Type`]: type of the components of a vector, either a plain number or a `Unitful` quantity
+- `x` [`Real` or `Unitful.AbstractQuantity`]: constant to be converted
+
+# Output
+- `Real` if `x` is a plain number
+- `Unitful.Quantity` if `x` has units
 """
-@inline _getSpeedOfLight(::Type{T}) where {T} = _getSpeedOfLight(getUnitSystem(T), numericType(T))
+@inline _convertPrecision(::Type{T}, x::Real) where {T} = convert(numericType(T), x)
 
-@inline _getSpeedOfLight(U::UnitlessSystem, ::Type{F}) where {F} = F(getUnitSystemModule(U).c)
-
-@inline _getSpeedOfLight(U::UnitfullSystem, ::Type{F}) where {F} = begin
-	c = getUnitSystemModule(U).c
-	return convert(Unitful.Quantity{F, Unitful.dimension(c), typeof(Unitful.unit(c))}, c)
+@inline _convertPrecision(::Type{T}, x::Unitful.AbstractQuantity) where {T} = begin
+	return convert(Unitful.Quantity{numericType(T), Unitful.dimension(x), typeof(Unitful.unit(x))}, x)
 end
 
 

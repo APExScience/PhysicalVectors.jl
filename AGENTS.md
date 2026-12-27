@@ -15,7 +15,7 @@ Not implemented: Lorentz boosts (left to a companion package, see `README.md`), 
 ## Layout
 
 - `src/PhysicalVectors.jl`: module, imports, and the `include` order, which matters (types before the algebra that uses them).
-- `src/unitsConstants.jl`: `UnitType`, `AngleType`, `toRadians`, and the speed of light, selected at compile time by dispatch on the UnitToggler.jl unit system.
+- `src/unitsConstants.jl`: `UnitType`, `AngleType`, `toRadians`, and `_convertPrecision`, which converts a constant to the floating-point precision of a vector.
 - `src/common.jl`: generic functions shared by metrics, vectors, and distributions (`numberOfDimensions`).
 - `src/signatures.jl`, `src/metric.jl`, `src/metric/{euclid,minkowski}.jl`: metric signatures (Riemannian, Lorentzian mostly plus or mostly minus) and `AbstractMetric{D, T, S} <: AbstractMatrix{T}` with `MetricEuclid` and `MetricMinkowski`. `src/metric/pseudoEuclidean.jl` is an empty stub and is not included yet.
 - `src/vector.jl`, `src/vector/{spatial,lorentz}.jl`: `AbstractPhysicalVector{D, T} <: AbstractVector{T}`, `VectorSpatial`, `AbstractLorentzVector`, `VectorLorentz`, and the named four-vectors (`FourPosition`, `FourMomentum`, `FourVelocity`, `FourCurrentDensity`).
@@ -32,7 +32,7 @@ Not implemented: Lorentz boosts (left to a companion package, see `README.md`), 
 - `isapprox` compares components with the Euclidean norm, never with the metric (undefined for timelike vectors, zero for different vectors with a null separation).
 - Keep the metric-free `dot`, `norm`, and `norm²` hand-written (e.g. spatial part minus temporal part for Lorentz vectors) for speed; the methods that take a metric are a separate, explicit path. Never route the metric-free methods through a default metric.
 - Hot paths must stay type-stable and allocation-free. Prefer `Val(D)` and dispatch over runtime branching on dimensions or units; check with `@inferred` and `@allocated` when changing them.
-- Plain numbers and `Unitful` quantities share one code path through UnitToggler.jl; constants such as `c` must keep the floating-point precision of the vector (e.g. `Float32`).
+- Plain numbers and `Unitful` quantities share one code path through UnitToggler.jl; constants are properties of the unit system (`U.c_0`, with `U = getUnitSystem(T)`; Cosmonstants.jl ≥ 1.5.2 provides them) and must keep the floating-point precision of the vector (e.g. `Float32`): `_convertPrecision(T, U.c_0)`.
 - Four-vector types carry a meaning, not a constraint: constructors do not check `u ⋅ u = -c²` for `FourVelocity` or a mass shell for `FourMomentum`.
 - `isTimelike`, `isSpacelike`, and `isLightlike` compare the squared norm with zero up to a relative tolerance (`√eps` by default). A massive particle with a large enough Lorentz factor therefore counts as lightlike (`γ` above about 5.8 × 10³ in `Float64`, and 38 in `Float32`).
 - Rotations act on `VectorSpatial`, and on the spatial part of Lorentz vectors; the arguments (axis, matrix, and indices of the plane) are always purely spatial.
