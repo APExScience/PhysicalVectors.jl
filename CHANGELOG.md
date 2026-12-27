@@ -2,6 +2,19 @@
 
 
 ---
+## 0.7.1 - 2026-12-27
+
+### Dependencies
+- Compatible with UnitToggler.jl 0.4 and Cosmonstants.jl 1.5.2, which are now the minimum versions (previously 0.3 and 1.5.1).
+
+### Units
+- `getTime`, `getEnergy`, and `getChargeDensity` read the speed of light as a property of the unit system, `U.c_0` with `U = getUnitSystem(T)`, which Cosmonstants.jl provides again; the results do not change.
+
+### Documentation
+- The examples take the speed of light from `Cosmonstants.ɄnitSys.c_0`.
+
+
+---
 ## 0.7.0 - 2026-12-26
 
 ### Vector algebra
